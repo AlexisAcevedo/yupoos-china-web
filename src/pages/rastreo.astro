@@ -1,0 +1,231 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Camisetas · Rastrear Envío">
+  <section aria-labelledby="tracking-heading" class="space-y-6">
+    <div class="border border-[var(--border)] bg-[var(--surface)] p-5">
+      <h1 id="tracking-heading" class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+        Rastrear envío
+      </h1>
+      <p class="mt-1 mb-4 text-sm text-[var(--text-muted)]">
+        Consulte su código de seguimiento mediante 17TRACK o acceda directamente al portal oficial de Correo Argentino.
+      </p>
+
+      <form id="tracking-form" class="flex flex-col gap-3 sm:flex-row">
+        <label for="tracking-input" class="sr-only">
+          Código de seguimiento
+        </label>
+        <input
+          id="tracking-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Ej.: LY123456789CN"
+          class="flex-1 border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)] placeholder:text-[var(--text-muted)]"
+        />
+        <div class="flex gap-2">
+          <button
+            type="submit"
+            id="tracking-submit-btn"
+            class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)] hover:opacity-90"
+          >
+            Rastrear envío
+          </button>
+          <button
+            type="button"
+            id="tracking-clear-btn"
+            class="cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-xs font-semibold uppercase text-[var(--text)] hover:border-[var(--border-strong)]"
+          >
+            Limpiar
+          </button>
+        </div>
+      </form>
+
+      <p
+        id="tracking-feedback"
+        hidden
+        role="status"
+        class="mt-3 mb-0 border-l-2 border-[var(--warning)] bg-[var(--surface-alt)] px-3 py-2 text-xs text-[var(--text)]"
+      ></p>
+
+      <div class="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4 text-xs">
+        <a
+          id="direct-17track-link"
+          href="https://t.17track.net/es"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 font-medium text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+        >
+          Abrir en 17TRACK ↗
+        </a>
+        <a
+          href="https://www.correoargentino.com.ar/formularios/oidn"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 font-medium text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+        >
+          Correo Argentino (OIDN) ↗
+        </a>
+        <a
+          href="https://epago.correoargentino.com.ar/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 font-medium text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+        >
+          ePago Correo Argentino ↗
+        </a>
+      </div>
+    </div>
+
+    <div
+      id="yq-container"
+      class="min-h-[35rem] border border-[var(--border)] bg-[var(--surface)] p-4"
+    >
+      <p id="yq-placeholder" class="m-0 text-sm text-[var(--text-muted)]">
+        Ingrese un código de seguimiento arriba para cargar el visor de 17TRACK bajo demanda. Correo Argentino no permite incrustar su sitio en marcos externos; utilice el enlace directo de arriba para seguimiento nacional.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    declare global {
+      interface Window {
+        YQV5?: {
+          trackSingle: (opts: {
+            YQ_ContainerId: string;
+            YQ_Height: number;
+            YQ_Fc: string;
+            YQ_Lang: string;
+            YQ_Num: string;
+          }) => void;
+        };
+      }
+    }
+
+    const STORAGE_KEY = 'last-tracking-code';
+    const SCRIPT_SRC = 'https://www.17track.net/externalcall.js';
+
+    const form = document.getElementById('tracking-form') as HTMLFormElement | null;
+    const input = document.getElementById('tracking-input') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('tracking-clear-btn') as HTMLButtonElement | null;
+    const feedback = document.getElementById('tracking-feedback');
+    const directLink = document.getElementById('direct-17track-link') as HTMLAnchorElement | null;
+    const container = document.getElementById('yq-container');
+    const placeholder = document.getElementById('yq-placeholder');
+
+    let scriptPromise: Promise<void> | null = null;
+
+    function updateDirectLink(code: string) {
+      if (!directLink) return;
+      directLink.href = code
+        ? `https://t.17track.net/es#nums=${encodeURIComponent(code)}`
+        : 'https://t.17track.net/es';
+    }
+
+    function showFeedback(message: string) {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.hidden = false;
+    }
+
+    function hideFeedback() {
+      if (!feedback) return;
+      feedback.hidden = true;
+      feedback.textContent = '';
+    }
+
+    function load17TrackScript(): Promise<void> {
+      if (window.YQV5) return Promise.resolve();
+      if (scriptPromise) return scriptPromise;
+
+      scriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = SCRIPT_SRC;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => {
+          scriptPromise = null;
+          reject(new Error('No se pudo cargar 17TRACK'));
+        };
+        document.head.appendChild(script);
+      });
+
+      return scriptPromise;
+    }
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && input) {
+        input.value = saved;
+        updateDirectLink(saved);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
+    input?.addEventListener('input', () => {
+      updateDirectLink(input.value.trim());
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      if (input) input.value = '';
+      updateDirectLink('');
+      hideFeedback();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      if (container && placeholder) {
+        container.replaceChildren(placeholder);
+        placeholder.hidden = false;
+      }
+    });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideFeedback();
+
+      const raw = input?.value.trim() ?? '';
+      if (!raw) {
+        showFeedback('Pegue primero el código de seguimiento.');
+        return;
+      }
+
+      const sanitized = raw.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!sanitized) {
+        showFeedback('El código debe contener caracteres alfanuméricos válidos.');
+        return;
+      }
+
+      updateDirectLink(sanitized);
+      try {
+        localStorage.setItem(STORAGE_KEY, sanitized);
+      } catch {
+        // Ignore storage errors
+      }
+
+      if (placeholder) placeholder.hidden = true;
+
+      try {
+        await load17TrackScript();
+        if (!window.YQV5) {
+          throw new Error('YQV5 unavailable');
+        }
+        window.YQV5.trackSingle({
+          YQ_ContainerId: 'yq-container',
+          YQ_Height: 560,
+          YQ_Fc: '0',
+          YQ_Lang: 'es',
+          YQ_Num: sanitized,
+        });
+      } catch {
+        if (placeholder) placeholder.hidden = false;
+        showFeedback(
+          'No se pudo cargar el visor integrado de 17TRACK (posible bloqueo de anuncios o red). Use el botón "Abrir en 17TRACK" de arriba.'
+        );
+      }
+    });
+  </script>
+</BaseLayout>

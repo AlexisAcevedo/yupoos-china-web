@@ -23,6 +23,7 @@
     --accent: light-dark(#0f766e, #10b981);
     --accent-contrast: light-dark(#ffffff, #08120e);
     --warning: light-dark(#b45309, #f59e0b);
+    --warning-bg: light-dark(#fef3c7, #271e0b);
     --danger: light-dark(#b91c1c, #ef4444);
 
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -51,6 +52,11 @@
   *::before,
   *::after {
     border-radius: var(--radius);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
   }
 
   :target {
@@ -111,6 +117,147 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
   font-family: var(--font-mono);
+}
+
+/* Native disclosure details styling */
+.disclosure {
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.disclosure > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  user-select: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.disclosure[open] > summary {
+  border-block-end: 1px solid var(--border);
+  background-color: var(--surface-alt);
+}
+
+.disclosure[open] > summary::after {
+  content: "−";
+  color: var(--accent);
+}
+
+/* Modern Web Guidance responsive table with @container query */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 75dvh);
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.price-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.price-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.625rem 0.875rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.price-table tbody th,
+.price-table tbody td {
+  padding: 0.625rem 0.875rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.price-table tbody tr:last-child th,
+.price-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.price-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--surface);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.price-table thead th:last-child,
+.price-table tbody td:last-child {
+  text-align: right;
+}
+
+@container (width < 420px) {
+  .price-table,
+  .price-table thead,
+  .price-table tbody,
+  .price-table tr,
+  .price-table th,
+  .price-table td {
+    display: block;
+  }
+
+  .price-table thead {
+    display: none;
+  }
+
+  .price-table tbody tr {
+    border-block-end: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .price-table tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .price-table tbody th,
+  .price-table tbody td {
+    position: static;
+    border: 0;
+    padding: 0.125rem 0;
+    text-align: left;
+  }
+
+  .price-table tbody td:last-child {
+    text-align: left;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .price-table tbody td::before {
+    content: var(--label-price, "Precio") ": ";
+    color: var(--text-muted);
+    font-weight: 400;
+  }
 }
 
 /* Theme toggle state display without JS dependency on initial paint */
