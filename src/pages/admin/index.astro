@@ -1,0 +1,256 @@
+---
+import AdminNav from '@/components/AdminNav.astro';
+import { getAllVendorsForAdmin } from '@/db/admin-queries';
+import { getDb } from '@/db/client';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const vendors = await getAllVendorsForAdmin(getDb());
+---
+
+<BaseLayout title="Admin · Vendedores">
+  <AdminNav current="vendors" />
+
+  <section class="space-y-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h1 class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+          Gestión de vendedores
+        </h1>
+        <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+          Total registrados: {vendors.length}
+        </p>
+      </div>
+    </div>
+
+    <p id="admin-vendors-feedback" hidden role="status"></p>
+
+    <details class="disclosure">
+      <summary class="text-sm">Nuevo vendedor</summary>
+      <form id="new-vendor-form" class="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
+        <div>
+          <label for="nv-name" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Nombre
+          </label>
+          <input
+            id="nv-name"
+            name="name"
+            type="text"
+            required
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+          />
+        </div>
+
+        <div>
+          <label for="nv-slug" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Slug (URL)
+          </label>
+          <input
+            id="nv-slug"
+            name="slug"
+            type="text"
+            required
+            pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            placeholder="ej.: nuevo-vendedor"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)]"
+          />
+        </div>
+
+        <div>
+          <label for="nv-badge" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Etiqueta de envío especial (opcional)
+          </label>
+          <input
+            id="nv-badge"
+            name="specialShippingBadge"
+            type="text"
+            placeholder="Ej.: Flete aparte por kg / Courier"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+          />
+        </div>
+
+        <div>
+          <label for="nv-order" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Orden
+          </label>
+          <input
+            id="nv-order"
+            name="sortOrder"
+            type="number"
+            min="0"
+            value={vendors.length + 1}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)]"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="nv-shipping-details" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Aclaración especial de envío (opcional)
+          </label>
+          <textarea
+            id="nv-shipping-details"
+            name="specialShippingDetails"
+            rows="2"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+          ></textarea>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="nv-notes" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Notas generales (opcional)
+          </label>
+          <textarea
+            id="nv-notes"
+            name="notes"
+            rows="2"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 md:col-span-2">
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="shipsToArgentina" checked class="h-4 w-4" />
+            <span>Envíos a Argentina</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="hasFreeShipping" class="h-4 w-4" />
+            <span>Envío gratis disponible</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="isActive" checked class="h-4 w-4" />
+            <span>Activo en directorio</span>
+          </label>
+        </div>
+
+        <div class="md:col-span-2">
+          <button
+            type="submit"
+            class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+          >
+            Crear vendedor
+          </button>
+        </div>
+      </form>
+    </details>
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabla de vendedores">
+      <table class="price-table">
+        <thead>
+          <tr>
+            <th scope="col">Vendedor</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Argentina</th>
+            <th scope="col">Envío gratis</th>
+            <th scope="col">Links / Listas</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {vendors.map((v) => (
+            <tr>
+              <th scope="row">
+                <a
+                  href={`/admin/vendedores/${v.id}`}
+                  class="font-semibold text-[var(--text)] no-underline hover:text-[var(--accent)]"
+                >
+                  {v.name}
+                </a>
+                <span class="ml-2 text-xs tabular-nums text-[var(--text-muted)]">
+                  /{v.slug}
+                </span>
+              </th>
+              <td>{v.isActive ? 'Activo' : 'Oculto'}</td>
+              <td>{v.shipsToArgentina ? 'Sí' : 'No'}</td>
+              <td>{v.hasFreeShipping ? 'Sí' : 'No'}</td>
+              <td class="tabular-nums">{v.linkCount} / {v.priceListCount}</td>
+              <td>
+                <div class="flex justify-end gap-2">
+                  <a
+                    href={`/admin/vendedores/${v.id}`}
+                    class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+                  >
+                    Editar
+                  </a>
+                  <button
+                    type="button"
+                    data-delete-vendor={v.id}
+                    data-vendor-name={v.name}
+                    class="cursor-pointer border border-[var(--danger)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    import {
+      adminRequest,
+      confirmAdminDelete,
+      setAdminFeedback,
+    } from '@/lib/admin/client';
+
+    const feedbackEl = document.getElementById('admin-vendors-feedback');
+    const form = document.getElementById('new-vendor-form') as HTMLFormElement | null;
+    const nameInput = document.getElementById('nv-name') as HTMLInputElement | null;
+    const slugInput = document.getElementById('nv-slug') as HTMLInputElement | null;
+
+    let slugManuallyEdited = false;
+    slugInput?.addEventListener('input', () => {
+      slugManuallyEdited = true;
+    });
+    nameInput?.addEventListener('input', () => {
+      if (slugManuallyEdited || !slugInput) return;
+      slugInput.value = nameInput.value
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(form);
+      const res = await adminRequest<{ id: number }>('/api/admin/vendors', 'POST', {
+        name: String(fd.get('name') ?? ''),
+        slug: String(fd.get('slug') ?? ''),
+        specialShippingBadge: String(fd.get('specialShippingBadge') ?? ''),
+        specialShippingDetails: String(fd.get('specialShippingDetails') ?? ''),
+        notes: String(fd.get('notes') ?? ''),
+        sortOrder: Number(fd.get('sortOrder') ?? 0),
+        shipsToArgentina: fd.get('shipsToArgentina') === 'on',
+        hasFreeShipping: fd.get('hasFreeShipping') === 'on',
+        isActive: fd.get('isActive') === 'on',
+      });
+
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      window.location.href = `/admin/vendedores/${res.data.id}`;
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-vendor]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deleteVendor);
+        const name = btn.dataset.vendorName ?? 'este vendedor';
+        const confirmed = await confirmAdminDelete(
+          `¿Eliminar permanentemente a "${name}" y todas sus listas de precios y enlaces?`
+        );
+        if (!confirmed) return;
+
+        const res = await adminRequest('/api/admin/vendors', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+  </script>
+</BaseLayout>

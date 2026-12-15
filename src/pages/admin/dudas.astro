@@ -1,0 +1,254 @@
+---
+import AdminNav from '@/components/AdminNav.astro';
+import { getAllFaqsForAdmin } from '@/db/admin-queries';
+import { getDb } from '@/db/client';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const faqs = await getAllFaqsForAdmin(getDb());
+---
+
+<BaseLayout title="Admin · Dudas y FAQ">
+  <AdminNav current="faqs" />
+
+  <section class="space-y-6">
+    <div>
+      <h1 class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+        Gestión de dudas frecuentes
+      </h1>
+      <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+        Total registradas: {faqs.length}
+      </p>
+    </div>
+
+    <p id="admin-faq-feedback" hidden role="status"></p>
+
+    <details class="disclosure">
+      <summary class="text-sm">Nueva pregunta frecuente</summary>
+      <form id="new-faq-form" class="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
+        <div class="md:col-span-7">
+          <label for="nf-q" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Pregunta
+          </label>
+          <input
+            id="nf-q"
+            name="question"
+            type="text"
+            required
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="nf-cat" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Categoría
+          </label>
+          <select
+            id="nf-cat"
+            name="category"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          >
+            <option value="general">General</option>
+            <option value="envios">Envíos</option>
+            <option value="productos">Productos</option>
+            <option value="pagos">Pagos</option>
+            <option value="legal">Legal</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="nf-order" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Orden
+          </label>
+          <input
+            id="nf-order"
+            name="sortOrder"
+            type="number"
+            value={faqs.length + 1}
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm tabular-nums text-[var(--text)]"
+          />
+        </div>
+
+        <div class="md:col-span-12">
+          <label for="nf-a" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Respuesta
+          </label>
+          <textarea
+            id="nf-a"
+            name="answer"
+            rows="3"
+            required
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-between md:col-span-12">
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="isPublished" checked class="h-4 w-4" />
+            <span>Publicada</span>
+          </label>
+
+          <button
+            type="submit"
+            class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+          >
+            Crear pregunta
+          </button>
+        </div>
+      </form>
+    </details>
+
+    <div class="space-y-3">
+      {faqs.map((item) => (
+        <details class="disclosure">
+          <summary class="text-sm">
+            <span>
+              <span class="mr-2 tabular-nums text-xs text-[var(--text-muted)]">#{item.sortOrder}</span>
+              {item.question}
+            </span>
+          </summary>
+
+          <form data-edit-faq class="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
+            <input type="hidden" name="id" value={item.id} />
+
+            <div class="md:col-span-7">
+              <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Pregunta
+              </label>
+              <input
+                name="question"
+                type="text"
+                required
+                value={item.question}
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text)]"
+              />
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Categoría
+              </label>
+              <select
+                name="category"
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text)]"
+              >
+                <option value="general" selected={item.category === 'general'}>General</option>
+                <option value="envios" selected={item.category === 'envios'}>Envíos</option>
+                <option value="productos" selected={item.category === 'productos'}>Productos</option>
+                <option value="pagos" selected={item.category === 'pagos'}>Pagos</option>
+                <option value="legal" selected={item.category === 'legal'}>Legal</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Orden
+              </label>
+              <input
+                name="sortOrder"
+                type="number"
+                value={item.sortOrder}
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm tabular-nums text-[var(--text)]"
+              />
+            </div>
+
+            <div class="md:col-span-12">
+              <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Respuesta
+              </label>
+              <textarea
+                name="answer"
+                rows="3"
+                required
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text)]"
+              >{item.answer}</textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 md:col-span-12">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="isPublished" checked={item.isPublished} class="h-4 w-4" />
+                <span>Publicada</span>
+              </label>
+
+              <div class="flex gap-2">
+                <button
+                  type="submit"
+                  class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+                >
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  data-delete-faq={item.id}
+                  class="cursor-pointer border border-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)]"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </form>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <script>
+    import {
+      adminRequest,
+      confirmAdminDelete,
+      setAdminFeedback,
+    } from '@/lib/admin/client';
+
+    const feedbackEl = document.getElementById('admin-faq-feedback');
+    const createForm = document.getElementById('new-faq-form') as HTMLFormElement | null;
+
+    createForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(createForm);
+      const res = await adminRequest('/api/admin/faqs', 'POST', {
+        question: String(fd.get('question') ?? ''),
+        answer: String(fd.get('answer') ?? ''),
+        category: String(fd.get('category') ?? 'general'),
+        sortOrder: Number(fd.get('sortOrder') ?? 0),
+        isPublished: fd.get('isPublished') === 'on',
+      });
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLFormElement>('[data-edit-faq]').forEach((form) => {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fd = new FormData(form);
+        const res = await adminRequest('/api/admin/faqs', 'PUT', {
+          id: Number(fd.get('id')),
+          question: String(fd.get('question') ?? ''),
+          answer: String(fd.get('answer') ?? ''),
+          category: String(fd.get('category') ?? 'general'),
+          sortOrder: Number(fd.get('sortOrder') ?? 0),
+          isPublished: fd.get('isPublished') === 'on',
+        });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        setAdminFeedback(feedbackEl, 'Pregunta actualizada.');
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-faq]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deleteFaq);
+        if (!(await confirmAdminDelete('¿Eliminar esta pregunta frecuente?'))) return;
+        const res = await adminRequest('/api/admin/faqs', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+  </script>
+</BaseLayout>
