@@ -10,7 +10,10 @@
     "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:seed:gen": "node scripts/generate-seed-sql.ts",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir ./migrations",
+    "db:seed:local": "node scripts/seed-local-d1.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
