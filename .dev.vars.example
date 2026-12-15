@@ -1,0 +1,7 @@
+# Cloudflare Zero Trust Access (production)
+CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+CF_ACCESS_AUD=your-cloudflare-access-aud-tag
+ADMIN_ALLOWED_EMAIL=admin@example.com
+
+# Local development only — NEVER enable in production
+ADMIN_DEV_BYPASS=true
