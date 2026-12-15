@@ -18,6 +18,7 @@ secrets/
 # Cloudflare / Local D1 & SQLite State
 .wrangler/
 .cf/
+.cloudflare/
 *.sqlite
 *.sqlite3
 *.sqlite-shm
