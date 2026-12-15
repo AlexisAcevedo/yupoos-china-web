@@ -22,11 +22,14 @@ const categoriesPresent = ['all', ...Array.from(new Set(faqs.map((f) => f.catego
 
 <BaseLayout title="Camisetas · Dudas Frecuentes">
   <section aria-labelledby="faq-heading" class="space-y-5">
-    <div>
-      <h1 id="faq-heading" class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+    <div class="border border-[var(--border-strong)] bg-[var(--surface)] p-5 sm:p-6">
+      <p class="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+        Guía de referencia
+      </p>
+      <h1 id="faq-heading" class="font-display m-0 mt-1 text-4xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
         Dudas habituales
       </h1>
-      <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+      <p class="mt-2 mb-0 text-sm text-[var(--text-muted)]">
         Respuestas de referencia sobre talles, personalización, envíos y pagos.
       </p>
     </div>

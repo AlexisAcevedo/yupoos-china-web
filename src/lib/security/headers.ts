@@ -15,7 +15,9 @@ export function buildContentSecurityPolicy(
     ? "'self' 'unsafe-inline' https://www.17track.net"
     : "'self' 'unsafe-inline'";
 
-  const frameSrc = allow17Track ? 'https://www.17track.net' : "'none'";
+  const frameSrc = allow17Track
+    ? 'https://www.17track.net https://t.17track.net'
+    : "'none'";
 
   return [
     "default-src 'self'",

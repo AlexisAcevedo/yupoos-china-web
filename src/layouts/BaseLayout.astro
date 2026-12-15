@@ -1,4 +1,12 @@
 ---
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '@/styles/global.css';
 
 interface Props {
@@ -35,21 +43,30 @@ const currentPath = Astro.url.pathname;
     <meta name="description" content={description} />
   </head>
   <body>
-    <header class="top-bar">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
+    <header class="top-bar border-b border-[var(--border-strong)]">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
         <a
           href="/"
-          class="text-sm font-bold tracking-tight uppercase text-[var(--text)] no-underline hover:text-[var(--accent)]"
+          class="flex items-center gap-2.5 text-[var(--text)] no-underline hover:text-[var(--accent)]"
         >
-          Camisetas · Directorio
+          <span
+            class="inline-block h-2.5 w-2.5 bg-[var(--accent)]"
+            aria-hidden="true"
+          ></span>
+          <span class="font-display text-lg font-extrabold tracking-tight uppercase">
+            Camisetas
+          </span>
+          <span class="hidden border-l border-[var(--border)] pl-2.5 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)] sm:inline">
+            Archivo 90
+          </span>
         </a>
 
-        <nav aria-label="Navegación principal" class="flex items-center gap-4 text-sm">
+        <nav aria-label="Navegación principal" class="flex items-center gap-4 text-xs sm:gap-5">
           <a
             href="/"
             aria-current={currentPath === '/' ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 transition-colors',
+              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath === '/'
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -61,7 +78,7 @@ const currentPath = Astro.url.pathname;
             href="/rastreo"
             aria-current={currentPath.startsWith('/rastreo') ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 transition-colors',
+              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath.startsWith('/rastreo')
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -73,7 +90,7 @@ const currentPath = Astro.url.pathname;
             href="/dudas"
             aria-current={currentPath.startsWith('/dudas') ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 transition-colors',
+              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath.startsWith('/dudas')
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -85,7 +102,7 @@ const currentPath = Astro.url.pathname;
           <button
             type="button"
             id="theme-toggle-btn"
-            class="theme-toggle cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+            class="theme-toggle cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
             aria-label="Cambiar tema claro u oscuro"
           >
             <span data-theme-label="dark">Oscuro</span>
@@ -100,11 +117,11 @@ const currentPath = Astro.url.pathname;
     </main>
 
     <footer class="border-t border-[var(--border)] bg-[var(--surface)]">
-      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 font-mono text-[11px] uppercase tracking-wide text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
         <p class="m-0">
-          Directorio informativo de referencia. Verifique siempre los precios y condiciones de envío directamente con cada vendedor.
+          Directorio informativo de referencia · Verifique precios y envíos con cada vendedor.
         </p>
-        <p class="m-0 tabular-nums">Sin intermediación ni venta directa.</p>
+        <p class="m-0 tabular-nums">Sin intermediación ni venta directa</p>
       </div>
     </footer>
 

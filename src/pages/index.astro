@@ -7,7 +7,6 @@ import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
 import {
   filterVendors,
   normalizeSearchText,
-  type PublicPriceItem,
   type PublicVendor,
 } from '@/lib/search/filter-vendors';
 
@@ -46,30 +45,6 @@ const groupedCatalog = catalog.reduce<Record<string, typeof catalog>>((acc, item
   return acc;
 }, {});
 
-const KEY_PRODUCT_SLUGS = ['fan', 'player', 'player_adidas', 'retro', 'short_fan', 'shorts'];
-
-function pickAnchorPrices(vendor: PublicVendor): PublicPriceItem[] {
-  const primary = vendor.priceLists.find((l) => l.isPrimary) ?? vendor.priceLists[0];
-  if (!primary) return [];
-
-  const chosen: PublicPriceItem[] = [];
-  for (const slug of KEY_PRODUCT_SLUGS) {
-    if (chosen.length >= 4) break;
-    const match = primary.items.find(
-      (item) => item.catalogSlug === slug && !chosen.some((c) => c.id === item.id)
-    );
-    if (match) chosen.push(match);
-  }
-
-  for (const item of primary.items) {
-    if (chosen.length >= 4) break;
-    if (!chosen.some((c) => c.id === item.id)) {
-      chosen.push(item);
-    }
-  }
-  return chosen;
-}
-
 function buildSearchAttribute(vendor: PublicVendor): string {
   const parts: string[] = [
     vendor.name,
@@ -106,35 +81,49 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
 <BaseLayout title="Camisetas · Directorio de Vendedores">
   <DollarWidget />
 
-  <section aria-labelledby="directory-heading">
-    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-      <div>
-        <h1 id="directory-heading" class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
-          Vendedores autorizados
-        </h1>
-        <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
-          Catálogos verificados, precios de referencia y condiciones de envío.
-        </p>
-      </div>
+  <section aria-labelledby="directory-heading" class="space-y-5">
+    <div class="pitch-grid-bg relative border border-[var(--border-strong)] bg-[var(--surface)] p-5 sm:p-7">
+      <div class="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+            Temporada actual · Proveedores verificados
+          </p>
+          <h1
+            id="directory-heading"
+            class="font-display m-0 mt-1 text-4xl font-extrabold uppercase leading-[0.92] tracking-tight text-[var(--text)] sm:text-5xl"
+          >
+            Vendedores autorizados
+          </h1>
+          <p class="mt-2.5 mb-0 max-w-xl text-sm text-[var(--text-muted)]">
+            Seleccione un proveedor para consultar catálogos, tablas de precios y condiciones de envío.
+          </p>
+        </div>
 
-      <p
-        id="vendor-count"
-        aria-live="polite"
-        class="m-0 tabular-nums text-xs font-semibold uppercase text-[var(--text-muted)]"
-      >
-        Mostrando {visibleVendors.length} de {allVendors.length}
-      </p>
+        <div class="flex items-center gap-3 border border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2">
+          <span class="h-2 w-2 bg-[var(--accent)]" aria-hidden="true"></span>
+          <p
+            id="vendor-count"
+            aria-live="polite"
+            class="m-0 font-mono text-xs font-semibold uppercase tracking-wider tabular-nums text-[var(--text)]"
+          >
+            Mostrando {visibleVendors.length} de {allVendors.length}
+          </p>
+        </div>
+      </div>
     </div>
 
     <form
       id="vendor-filter-form"
       method="get"
       action="/"
-      class="mb-6 border border-[var(--border)] bg-[var(--surface)] p-4"
+      class="border border-[var(--border)] bg-[var(--surface)] p-4"
     >
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
         <div class="md:col-span-6">
-          <label for="filter-query" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+          <label
+            for="filter-query"
+            class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+          >
             Buscar vendedor o producto
           </label>
           <input
@@ -143,12 +132,15 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
             type="search"
             value={initialQuery}
             placeholder="Ej.: Eric, short fan, windbreaker, retro, courier..."
-            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
           />
         </div>
 
         <div class="md:col-span-4">
-          <label for="filter-item" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+          <label
+            for="filter-item"
+            class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+          >
             Producto estándar
           </label>
           <select
@@ -172,16 +164,16 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
         <div class="flex items-end gap-2 md:col-span-2">
           <button
             type="submit"
-            class="w-full cursor-pointer border border-[var(--border-strong)] bg-[var(--text)] px-3 py-2 text-xs font-semibold uppercase text-[var(--bg)] hover:opacity-90"
+            class="w-full cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] hover:opacity-90"
           >
             Filtrar
           </button>
         </div>
       </div>
 
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-sm">
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs">
         <div class="flex flex-wrap items-center gap-5">
-          <label class="flex cursor-pointer items-center gap-2 text-[var(--text)]">
+          <label class="flex cursor-pointer items-center gap-2 font-medium text-[var(--text)]">
             <input
               id="filter-ar"
               name="ar"
@@ -193,7 +185,7 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
             <span>Solo envíos a Argentina</span>
           </label>
 
-          <label class="flex cursor-pointer items-center gap-2 text-[var(--text)]">
+          <label class="flex cursor-pointer items-center gap-2 font-medium text-[var(--text)]">
             <input
               id="filter-free"
               name="free"
@@ -210,24 +202,22 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
           type="button"
           id="filter-reset-btn"
           hidden={!initialQuery && !initialAr && !initialFree && !initialCatalogSlug}
-          class="cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+          class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
         >
           Limpiar filtros
         </button>
       </div>
     </form>
 
-    <div
-      id="vendor-grid"
-      class="grid grid-cols-1 gap-4 md:grid-cols-2"
-    >
-      {allVendors.map((vendor) => {
-        const anchors = pickAnchorPrices(vendor);
+    <div id="vendor-grid" class="matchday-grid">
+      {allVendors.map((vendor, index) => {
         const whatsappLink = vendor.links.find((l) => l.kind === 'whatsapp');
-        const primaryCatalog = vendor.links.find((l) => l.kind === 'catalog');
-        const primaryList =
-          vendor.priceLists.find((l) => l.isPrimary) ?? vendor.priceLists[0];
+        const catalogCount = vendor.links.filter(
+          (l) => l.kind === 'catalog' || l.kind === 'extra_catalog'
+        ).length;
+        const listCount = vendor.priceLists.length;
         const isVisible = visibleVendorIds.has(vendor.id);
+        const indexLabel = String(index + 1).padStart(2, '0');
 
         return (
           <article
@@ -237,23 +227,19 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
             data-free={vendor.hasFreeShipping ? '1' : '0'}
             data-catalogs={getCatalogSlugAttribute(vendor)}
             hidden={!isVisible}
-            class="flex flex-col justify-between border border-[var(--border)] bg-[var(--surface)] p-5"
+            style={`animation-delay: ${Math.min(index * 35, 350)}ms;`}
+            class="matchday-cell reveal-item flex flex-col justify-between p-5"
           >
             <div>
-              <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
-                <h2 class="m-0 text-lg font-bold tracking-tight text-[var(--text)]">
-                  <a
-                    href={`/vendedores/${vendor.slug}`}
-                    class="text-[var(--text)] no-underline hover:text-[var(--accent)]"
-                  >
-                    {vendor.name}
-                  </a>
-                </h2>
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+                <span class="font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                  #{indexLabel}
+                </span>
 
-                <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold uppercase">
+                <div class="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider">
                   <span
                     class:list={[
-                      'border px-2 py-0.5',
+                      'border px-1.5 py-0.5',
                       vendor.shipsToArgentina
                         ? 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)]'
                         : 'border-[var(--danger)] text-[var(--danger)]',
@@ -263,78 +249,55 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
                   </span>
 
                   {vendor.hasFreeShipping && (
-                    <span class="border border-[var(--accent)] px-2 py-0.5 text-[var(--accent)]">
-                      Envío gratis disp.
+                    <span class="border border-[var(--accent)] px-1.5 py-0.5 text-[var(--accent)]">
+                      Gratis disp.
                     </span>
                   )}
 
                   {vendor.specialShippingBadge && (
-                    <span class="border border-[var(--warning)] bg-[var(--warning-bg)] px-2 py-0.5 text-[var(--warning)]">
+                    <span class="border border-[var(--warning)] bg-[var(--warning-bg)] px-1.5 py-0.5 text-[var(--warning)]">
                       {vendor.specialShippingBadge}
                     </span>
                   )}
                 </div>
               </div>
 
-              {vendor.specialShippingDetails && (
-                <p class="mt-3 mb-0 border-l-2 border-[var(--warning)] bg-[var(--surface-alt)] px-3 py-2 text-xs leading-relaxed text-[var(--text)]">
-                  {vendor.specialShippingDetails}
-                </p>
-              )}
+              <h2 class="font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
+                <a
+                  href={`/vendedores/${vendor.slug}`}
+                  class="text-[var(--text)] no-underline hover:text-[var(--accent)]"
+                >
+                  {vendor.name}
+                </a>
+              </h2>
 
-              {anchors.length > 0 && (
-                <dl class="mt-4 mb-0 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-[var(--border)] pb-4 text-sm">
-                  {anchors.map((item) => (
-                    <div class="flex items-baseline justify-between gap-2">
-                      <dt class="text-[var(--text-muted)]">
-                        {item.customLabel ?? item.catalogName}
-                      </dt>
-                      <dd class="m-0 font-semibold tabular-nums text-[var(--text)]">
-                        {item.displayPrice}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-
-              {primaryList && primaryList.shippingSummary.length > 0 && (
-                <p class="mt-3 mb-0 text-xs text-[var(--text-muted)]">
-                  <strong class="font-semibold text-[var(--text)]">Envío base:</strong>{' '}
-                  {primaryList.shippingSummary[0]}
-                </p>
-              )}
+              <p class="mt-3 mb-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] tabular-nums">
+                {catalogCount} {catalogCount === 1 ? 'catálogo' : 'catálogos'} · {listCount}{' '}
+                {listCount === 1 ? 'lista de precios' : 'listas de precios'}
+              </p>
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div class="flex flex-wrap gap-2">
-                {whatsappLink && (
-                  <a
-                    href={whatsappLink.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
-                  >
-                    WhatsApp
-                  </a>
-                )}
-
-                {primaryCatalog && (
-                  <a
-                    href={primaryCatalog.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
-                  >
-                    {primaryCatalog.label}
-                  </a>
-                )}
-              </div>
+            <div class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
+              {whatsappLink ? (
+                <a
+                  href={whatsappLink.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+                >
+                  WhatsApp ↗
+                </a>
+              ) : (
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Ficha completa
+                </span>
+              )}
 
               <a
                 href={`/vendedores/${vendor.slug}`}
-                class="border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] no-underline hover:opacity-90"
+                class="matchday-cta border border-[var(--border-strong)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] no-underline"
               >
-                Ver precios y catálogos →
+                Precios y catálogos →
               </a>
             </div>
           </article>

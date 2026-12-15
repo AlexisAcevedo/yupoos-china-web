@@ -38,11 +38,11 @@ export default defineConfig(({ mode }) => {
         ...(process.env.ADMIN_ALLOWED_EMAIL
           ? { ADMIN_ALLOWED_EMAIL: bindings.text(process.env.ADMIN_ALLOWED_EMAIL) }
           : {}),
-        ...(mode === 'production'
-          ? { ADMIN_DEV_BYPASS: bindings.text('false') }
-          : process.env.ADMIN_DEV_BYPASS
+        ...(mode === 'development'
+          ? process.env.ADMIN_DEV_BYPASS
             ? { ADMIN_DEV_BYPASS: bindings.text(process.env.ADMIN_DEV_BYPASS) }
-            : {}),
+            : {}
+          : { ADMIN_DEV_BYPASS: bindings.text('false') }),
       },
     },
   };
