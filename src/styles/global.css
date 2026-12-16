@@ -298,12 +298,19 @@
 
 /* Modern Web Guidance responsive table with @container query */
 .table-wrapper {
-  overflow: auto;
+  overflow-x: auto;
   max-inline-size: 100%;
-  max-block-size: min(560px, 75dvh);
+  cursor: auto;
   container-type: inline-size;
   border: 1px solid var(--border);
   background-color: var(--surface);
+}
+
+@media (min-width: 640px) {
+  .table-wrapper {
+    overflow: auto;
+    max-block-size: min(560px, 75dvh);
+  }
 }
 
 .price-table {

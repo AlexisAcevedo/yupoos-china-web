@@ -40,6 +40,7 @@ export interface PublicVendor {
   specialShippingBadge: string | null;
   specialShippingDetails: string | null;
   notes: string | null;
+  updatedAt?: string;
   links: PublicVendorLink[];
   priceLists: PublicPriceList[];
 }

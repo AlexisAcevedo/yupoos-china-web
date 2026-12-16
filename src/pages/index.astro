@@ -81,9 +81,25 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
   }
   return Array.from(slugs).join(',');
 }
+const directoryJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Vendedores autorizados · Yupoos China',
+  numberOfItems: allVendors.length,
+  itemListElement: allVendors.map((v, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: v.name,
+    url: new URL(`/vendedores/${v.slug}`, Astro.site ?? Astro.url.origin).toString(),
+  })),
+};
 ---
 
-<BaseLayout title="Yupoos China · Directorio de Vendedores">
+<BaseLayout
+  title="Yupoos China · Directorio de Vendedores"
+  description="Directorio de vendedores chinos de camisetas de fútbol y ropa deportiva: catálogos Yupoo, precios en USD/ARS y condiciones de envío a Argentina y Europa."
+  jsonLd={directoryJsonLd}
+>
   <DollarWidget />
 
   <section aria-labelledby="directory-heading" class="space-y-4">

@@ -1,25 +1,34 @@
 ---
-import '@fontsource/barlow-condensed/700.css';
-import '@fontsource/barlow-condensed/800.css';
-import '@fontsource/plus-jakarta-sans/400.css';
-import '@fontsource/plus-jakarta-sans/500.css';
-import '@fontsource/plus-jakarta-sans/600.css';
-import '@fontsource/plus-jakarta-sans/700.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-600.css';
+import displayFontWoff2 from '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url';
+import sansFontWoff2 from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2?url';
 import '@/styles/global.css';
 
 interface Props {
   title?: string;
   description?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title = 'Yupoos China · Directorio de Vendedores',
   description = 'Directorio informativo de vendedores autorizados, catálogos, listas de precios, envíos y seguimiento.',
+  ogType = 'website',
+  noindex = false,
+  jsonLd,
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
+const siteOrigin = Astro.site ?? Astro.url.origin;
+const canonicalUrl = new URL(currentPath, siteOrigin).toString();
+const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
 ---
 
 <!doctype html>
@@ -28,6 +37,11 @@ const currentPath = Astro.url.pathname;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e8e2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080c0a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={displayFontWoff2} />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={sansFontWoff2} />
     <script is:inline>
       try {
         const saved = localStorage.getItem('color-scheme');
@@ -41,6 +55,27 @@ const currentPath = Astro.url.pathname;
     </script>
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <link rel="canonical" href={canonicalUrl} />
+    )}
+    <meta property="og:site_name" content="Yupoos China" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
   </head>
   <body>
     <header class="top-bar border-b border-[var(--border-strong)]">
@@ -99,6 +134,7 @@ const currentPath = Astro.url.pathname;
           <button
             type="button"
             id="theme-toggle-btn"
+            aria-pressed="false"
             class="theme-toggle cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
             aria-label="Cambiar tema claro u oscuro"
           >
@@ -126,14 +162,30 @@ const currentPath = Astro.url.pathname;
       const STORAGE_KEY = 'color-scheme';
       const meta = document.querySelector('meta[name="color-scheme"]');
       const toggleBtn = document.getElementById('theme-toggle-btn');
+      const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-      const getSystemScheme = () =>
-        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const getSystemScheme = () => (systemDarkQuery.matches ? 'dark' : 'light');
+
+      const syncToggleAccessibility = () => {
+        if (!toggleBtn) return;
+        const currentMeta = meta?.getAttribute('content') ?? 'light dark';
+        const isDark =
+          currentMeta === 'dark' || (currentMeta === 'light dark' && getSystemScheme() === 'dark');
+        toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        toggleBtn.setAttribute(
+          'aria-label',
+          isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'
+        );
+      };
 
       const applyScheme = (value: string | null) => {
         if (!meta) return;
         meta.setAttribute('content', value === 'light' || value === 'dark' ? value : 'light dark');
+        syncToggleAccessibility();
       };
+
+      syncToggleAccessibility();
+      systemDarkQuery.addEventListener('change', syncToggleAccessibility);
 
       toggleBtn?.addEventListener('click', () => {
         const currentMeta = meta?.getAttribute('content') ?? 'light dark';
