@@ -58,7 +58,15 @@ export function setAdminFeedback(
   if (!el) return;
   el.textContent = message;
   el.hidden = false;
+  el.setAttribute('role', isError ? 'alert' : 'status');
+  el.setAttribute('aria-live', isError ? 'assertive' : 'polite');
   el.className = isError
     ? 'border-l-4 border-[var(--danger)] bg-[var(--surface-alt)] px-3 py-2 text-xs text-[var(--danger)]'
     : 'border-l-4 border-[var(--accent)] bg-[var(--surface-alt)] px-3 py-2 text-xs text-[var(--text)]';
+
+  const rect = el.getBoundingClientRect();
+  if (rect.top < 0 || rect.bottom > window.innerHeight) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  }
 }

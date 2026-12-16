@@ -167,6 +167,7 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
   <p
     id="dolar-status-note"
     hidden
+    role="status"
     class="m-0 border-t border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2 text-xs text-[var(--warning)]"
   ></p>
 </section>
@@ -234,6 +235,7 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
   }
 
   const sellRates: Record<string, number> = {};
+  let ratesFailed = false;
 
   function publishCurrencyState() {
     const detail: CurrencyState = {
@@ -269,6 +271,13 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
         // Ignore storage write errors
       }
     }
+    if (noteEl && ratesFailed) {
+      if (mode !== 'usd') {
+        noteEl.textContent =
+          'Cotización no disponible en este momento; se muestran precios en USD.';
+        noteEl.hidden = false;
+      }
+    }
     renderCurrencySelection();
     publishCurrencyState();
   }
@@ -294,14 +303,19 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
       const data = (await res.json()) as DollarApiResponse;
 
       if (!res.ok || !Array.isArray(data.rates) || data.rates.length === 0) {
+        ratesFailed = true;
         if (updatedEl) updatedEl.textContent = 'Sin conexión';
         if (noteEl) {
           noteEl.textContent =
-            data.error ?? 'No se pudieron obtener las cotizaciones en este momento.';
+            currentMode !== 'usd'
+              ? 'Cotización no disponible en este momento; se muestran precios en USD.'
+              : (data.error ?? 'No se pudieron obtener las cotizaciones en este momento.');
           noteEl.hidden = false;
         }
         return;
       }
+
+      ratesFailed = false;
 
       const byKey = new Map(data.rates.map((r) => [r.key, r]));
       for (const key of ['oficial', 'cripto', 'paypal'] as const) {
@@ -333,9 +347,13 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
 
       publishCurrencyState();
     } catch {
+      ratesFailed = true;
       if (updatedEl) updatedEl.textContent = 'Error de red';
       if (noteEl) {
-        noteEl.textContent = 'No fue posible consultar la cotización del dólar.';
+        noteEl.textContent =
+          currentMode !== 'usd'
+            ? 'Cotización no disponible en este momento; se muestran precios en USD.'
+            : 'No fue posible consultar la cotización del dólar.';
         noteEl.hidden = false;
       }
     } finally {
