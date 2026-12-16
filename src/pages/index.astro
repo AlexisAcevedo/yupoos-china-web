@@ -312,7 +312,7 @@ const directoryJsonLd = {
                     <button
                       type="button"
                       data-open-shipping-guide
-                      class="relative z-[2] inline-flex cursor-pointer items-center gap-1 border border-[var(--warning)] bg-[var(--warning-bg)] px-2 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)] hover:opacity-90"
+                      class="inline-flex cursor-pointer items-center gap-1 border border-[var(--warning)] bg-[var(--warning-bg)] px-2 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)] hover:opacity-90"
                     >
                       <span>{vendor.specialShippingBadge}</span>
                       <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-none stroke-current stroke-2 shrink-0">
@@ -325,12 +325,12 @@ const directoryJsonLd = {
                 </div>
               </div>
 
-              <h2 class="matchday-title font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
+              <h2 class="font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
                 <a
                   href={vendorHref}
                   class="card-stretched-link text-[var(--text)] no-underline hover:text-[var(--accent)]"
                 >
-                  {vendor.name}
+                  <span class="matchday-title inline-block">{vendor.name}</span>
                 </a>
               </h2>
 
@@ -373,7 +373,7 @@ const directoryJsonLd = {
             </div>
 
             <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
-              <div class="relative z-[2] flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 {whatsappLink && (
                   <a
                     href={whatsappLink.url}
