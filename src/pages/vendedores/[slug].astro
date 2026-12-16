@@ -1,0 +1,298 @@
+---
+import { getDb } from '@/db/client';
+import { getVendorBySlug } from '@/db/queries';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
+
+const slug = Astro.params.slug ?? '';
+const vendor = await getVendorBySlug(getDb(), slug);
+
+if (!vendor) {
+  Astro.response.status = 404;
+} else {
+  applyPublicPageCacheHeaders(Astro.response.headers);
+}
+
+const contactLinks = vendor?.links.filter(
+  (l) => l.kind === 'whatsapp' || l.kind === 'telegram'
+) ?? [];
+const primaryCatalogLinks = vendor?.links.filter((l) => l.kind === 'catalog') ?? [];
+const extraCatalogLinks = vendor?.links.filter((l) => l.kind === 'extra_catalog') ?? [];
+const primaryList = vendor?.priceLists.find((l) => l.isPrimary) ?? vendor?.priceLists[0];
+const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id) ?? [];
+---
+
+<BaseLayout
+  title={vendor ? `${vendor.name} · Precios y Catálogos` : 'Vendedor no encontrado'}
+>
+  <div class="mb-4">
+    <a
+      href="/"
+      class="inline-block border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+    >
+      ← Volver a vendedores
+    </a>
+  </div>
+
+  {!vendor ? (
+    <section class="border border-[var(--border)] bg-[var(--surface)] p-8">
+      <h1 class="m-0 text-xl font-bold text-[var(--text)]">Vendedor no encontrado</h1>
+      <p class="mt-2 mb-0 text-sm text-[var(--text-muted)]">
+        El vendedor solicitado no existe o no se encuentra activo en el directorio.
+      </p>
+    </section>
+  ) : (
+    <div class="space-y-6">
+      <header class="border border-[var(--border)] bg-[var(--surface)] p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+              {vendor.name}
+            </h1>
+            {vendor.notes && (
+              <p class="mt-2 mb-0 max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">
+                {vendor.notes}
+              </p>
+            )}
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 text-xs font-semibold uppercase">
+            <span
+              class:list={[
+                'border px-2.5 py-1',
+                vendor.shipsToArgentina
+                  ? 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)]'
+                  : 'border-[var(--danger)] text-[var(--danger)]',
+              ]}
+            >
+              {vendor.shipsToArgentina ? 'Envíos a Argentina' : 'Sin envíos a Argentina'}
+            </span>
+
+            {vendor.hasFreeShipping && (
+              <span class="border border-[var(--accent)] px-2.5 py-1 text-[var(--accent)]">
+                Envío gratis disponible
+              </span>
+            )}
+
+            {vendor.specialShippingBadge && (
+              <span class="border border-[var(--warning)] bg-[var(--warning-bg)] px-2.5 py-1 text-[var(--warning)]">
+                {vendor.specialShippingBadge}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {vendor.specialShippingDetails && (
+          <div class="mt-4 border-l-4 border-[var(--warning)] bg-[var(--surface-alt)] p-3.5 text-sm leading-relaxed text-[var(--text)]">
+            <strong class="block text-xs font-bold uppercase tracking-wider text-[var(--warning)]">
+              Aclaración especial de envío
+            </strong>
+            <p class="mt-1 mb-0">{vendor.specialShippingDetails}</p>
+          </div>
+        )}
+      </header>
+
+      <section aria-labelledby="links-heading" class="border border-[var(--border)] bg-[var(--surface)] p-5">
+        <h2 id="links-heading" class="mt-0 mb-3 text-base font-bold uppercase tracking-wide text-[var(--text)]">
+          Contacto y catálogos
+        </h2>
+
+        <div class="flex flex-wrap gap-2">
+          {contactLinks.map((link) => (
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] no-underline hover:opacity-90"
+            >
+              {link.label} ↗
+            </a>
+          ))}
+
+          {primaryCatalogLinks.map((link) => (
+            <div class="inline-flex items-center border border-[var(--border)] bg-[var(--surface-alt)]">
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 text-xs font-medium text-[var(--text)] no-underline hover:text-[var(--accent)]"
+              >
+                {link.label} ↗
+              </a>
+              {link.accessPassword && (
+                <span class="flex items-center gap-1.5 border-l border-[var(--border)] px-2 py-1 text-xs tabular-nums text-[var(--text-muted)]">
+                  <span>Clave: {link.accessPassword}</span>
+                  <button
+                    type="button"
+                    data-copy-password={link.accessPassword}
+                    class="cursor-pointer border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--text)] hover:border-[var(--border-strong)]"
+                  >
+                    Copiar
+                  </button>
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {extraCatalogLinks.length > 0 && (
+          <details class="disclosure mt-4">
+            <summary class="text-sm">
+              Ver más catálogos ({extraCatalogLinks.length})
+            </summary>
+            <div class="flex flex-wrap gap-2 p-4">
+              {extraCatalogLinks.map((link) => (
+                <div class="inline-flex items-center border border-[var(--border)] bg-[var(--surface-alt)]">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-xs font-medium text-[var(--text)] no-underline hover:text-[var(--accent)]"
+                  >
+                    {link.label} ↗
+                  </a>
+                  {link.accessPassword && (
+                    <span class="flex items-center gap-1.5 border-l border-[var(--border)] px-2 py-1 text-xs tabular-nums text-[var(--text-muted)]">
+                      <span>Clave: {link.accessPassword}</span>
+                      <button
+                        type="button"
+                        data-copy-password={link.accessPassword}
+                        class="cursor-pointer border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px] text-[var(--text)] hover:border-[var(--border-strong)]"
+                      >
+                        Copiar
+                      </button>
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
+
+      {primaryList && (
+        <section aria-labelledby="primary-prices-heading" class="space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="primary-prices-heading" class="m-0 text-base font-bold uppercase tracking-wide text-[var(--text)]">
+              {primaryList.title}
+            </h2>
+            <span class="tabular-nums text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Moneda: {primaryList.currency}
+            </span>
+          </div>
+
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="primary-prices-heading"
+            class="table-wrapper"
+          >
+            <table class="price-table" style="--label-price: 'Precio';">
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col">Precio</th>
+                </tr>
+              </thead>
+              <tbody>
+                {primaryList.items.map((item) => (
+                  <tr>
+                    <th scope="row">{item.customLabel ?? item.catalogName}</th>
+                    <td class="tabular-nums">{item.displayPrice}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {primaryList.shippingSummary.length > 0 && (
+            <div class="border border-[var(--border)] bg-[var(--surface)] p-4">
+              <h3 class="mt-0 mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Condiciones de envío
+              </h3>
+              <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-[var(--text)]">
+                {primaryList.shippingSummary.map((line) => (
+                  <li>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {secondaryLists.length > 0 && (
+        <section aria-labelledby="regional-lists-heading" class="space-y-3">
+          <h2 id="regional-lists-heading" class="m-0 text-base font-bold uppercase tracking-wide text-[var(--text)]">
+            Tarifas y envíos regionales
+          </h2>
+
+          {secondaryLists.map((list) => (
+            <details class="disclosure">
+              <summary class="text-sm">
+                <span>{list.title}</span>
+              </summary>
+              <div class="space-y-3 p-4">
+                {list.notes && (
+                  <p class="m-0 text-xs text-[var(--text-muted)]">{list.notes}</p>
+                )}
+
+                {list.items.length > 0 && (
+                  <div
+                    tabindex="0"
+                    role="region"
+                    aria-label={list.title}
+                    class="table-wrapper"
+                  >
+                    <table class="price-table" style="--label-price: 'Precio';">
+                      <thead>
+                        <tr>
+                          <th scope="col">Producto</th>
+                          <th scope="col">Precio</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.items.map((item) => (
+                          <tr>
+                            <th scope="row">{item.customLabel ?? item.catalogName}</th>
+                            <td class="tabular-nums">{item.displayPrice}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {list.shippingSummary.length > 0 && (
+                  <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-[var(--text)]">
+                    {list.shippingSummary.map((line) => (
+                      <li>{line}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </details>
+          ))}
+        </section>
+      )}
+    </div>
+  )}
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-password]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const value = btn.dataset.copyPassword;
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+          const original = btn.textContent;
+          btn.textContent = 'Copiado';
+          setTimeout(() => {
+            btn.textContent = original ?? 'Copiar';
+          }, 1500);
+        } catch {
+          // Clipboard access denied
+        }
+      });
+    });
+  </script>
+</BaseLayout>

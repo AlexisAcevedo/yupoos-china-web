@@ -1,0 +1,754 @@
+---
+import AdminNav from '@/components/AdminNav.astro';
+import { getVendorByIdForAdmin } from '@/db/admin-queries';
+import { getDb } from '@/db/client';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const vendorId = Number(Astro.params.id);
+const { vendor, catalog } = Number.isInteger(vendorId) && vendorId > 0
+  ? await getVendorByIdForAdmin(getDb(), vendorId)
+  : { vendor: null, catalog: [] };
+
+if (!vendor) {
+  Astro.response.status = 404;
+}
+---
+
+<BaseLayout title={vendor ? `Admin · ${vendor.name}` : 'Vendedor no encontrado'}>
+  <AdminNav current="vendors" />
+
+  <div class="mb-4">
+    <a
+      href="/admin"
+      class="inline-block border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+    >
+      ← Volver a vendedores
+    </a>
+  </div>
+
+  <p id="vendor-admin-feedback" hidden role="status" class="mb-4"></p>
+
+  {!vendor ? (
+    <section class="border border-[var(--border)] bg-[var(--surface)] p-6">
+      <h1 class="m-0 text-xl font-bold text-[var(--text)]">Vendedor no encontrado</h1>
+    </section>
+  ) : (
+    <div class="space-y-6">
+      <section class="border border-[var(--border)] bg-[var(--surface)] p-5">
+        <h1 class="mt-0 mb-4 text-xl font-bold text-[var(--text)]">
+          Editar vendedor: {vendor.name}
+        </h1>
+
+        <form id="edit-vendor-form" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <input type="hidden" name="id" value={vendor.id} />
+
+          <div>
+            <label for="ev-name" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Nombre
+            </label>
+            <input
+              id="ev-name"
+              name="name"
+              type="text"
+              required
+              value={vendor.name}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+            />
+          </div>
+
+          <div>
+            <label for="ev-slug" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Slug
+            </label>
+            <input
+              id="ev-slug"
+              name="slug"
+              type="text"
+              required
+              value={vendor.slug}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)]"
+            />
+          </div>
+
+          <div>
+            <label for="ev-badge" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Etiqueta de envío especial
+            </label>
+            <input
+              id="ev-badge"
+              name="specialShippingBadge"
+              type="text"
+              value={vendor.specialShippingBadge ?? ''}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+            />
+          </div>
+
+          <div>
+            <label for="ev-order" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Orden
+            </label>
+            <input
+              id="ev-order"
+              name="sortOrder"
+              type="number"
+              min="0"
+              value={vendor.sortOrder}
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)]"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="ev-shipping-details" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Aclaración especial de envío
+            </label>
+            <textarea
+              id="ev-shipping-details"
+              name="specialShippingDetails"
+              rows="2"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+            >{vendor.specialShippingDetails ?? ''}</textarea>
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="ev-notes" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Notas generales
+            </label>
+            <textarea
+              id="ev-notes"
+              name="notes"
+              rows="2"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+            >{vendor.notes ?? ''}</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 md:col-span-2">
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="shipsToArgentina" checked={vendor.shipsToArgentina} class="h-4 w-4" />
+              <span>Envíos a Argentina</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="hasFreeShipping" checked={vendor.hasFreeShipping} class="h-4 w-4" />
+              <span>Envío gratis disponible</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="isActive" checked={vendor.isActive} class="h-4 w-4" />
+              <span>Activo en directorio</span>
+            </label>
+          </div>
+
+          <div class="md:col-span-2">
+            <button
+              type="submit"
+              class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+            >
+              Guardar perfil
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <h2 class="m-0 text-base font-bold uppercase tracking-wide text-[var(--text)]">
+          Enlaces y catálogos ({vendor.links.length})
+        </h2>
+
+        <div class="space-y-2">
+          {vendor.links.map((link) => (
+            <div class="flex flex-wrap items-center justify-between gap-2 border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-semibold uppercase">
+                  {link.kind}
+                </span>
+                <strong class="text-[var(--text)]">{link.label}</strong>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="tabular-nums text-[var(--text-muted)] underline"
+                >
+                  {link.url}
+                </a>
+                {link.accessPassword && (
+                  <span class="tabular-nums text-[var(--warning)]">
+                    Clave: {link.accessPassword}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-delete-link={link.id}
+                data-link-label={link.label}
+                class="cursor-pointer border border-[var(--danger)] px-2 py-0.5 text-xs font-semibold text-[var(--danger)]"
+              >
+                Eliminar
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <form id="add-link-form" class="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-4 md:grid-cols-12">
+          <input type="hidden" name="vendorId" value={vendor.id} />
+
+          <div class="md:col-span-2">
+            <label for="al-kind" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Tipo
+            </label>
+            <select
+              id="al-kind"
+              name="kind"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+            >
+              <option value="catalog">Catálogo</option>
+              <option value="extra_catalog">Catálogo extra</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="telegram">Telegram</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="al-label" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Etiqueta
+            </label>
+            <input
+              id="al-label"
+              name="label"
+              type="text"
+              required
+              placeholder="Ej.: Catálogo Retro"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="al-url" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              URL HTTPS
+            </label>
+            <input
+              id="al-url"
+              name="url"
+              type="url"
+              required
+              placeholder="https://..."
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="al-pass" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+              Clave (opc.)
+            </label>
+            <input
+              id="al-pass"
+              name="accessPassword"
+              type="text"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm tabular-nums text-[var(--text)]"
+            />
+          </div>
+
+          <div class="flex items-end md:col-span-1">
+            <button
+              type="submit"
+              class="w-full cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+            >
+              +
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="m-0 text-base font-bold uppercase tracking-wide text-[var(--text)]">
+            Listas de precios ({vendor.priceLists.length})
+          </h2>
+        </div>
+
+        <details class="disclosure">
+          <summary class="text-sm">Agregar lista regional</summary>
+          <form id="add-pricelist-form" class="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
+            <input type="hidden" name="vendorId" value={vendor.id} />
+
+            <div>
+              <label for="apl-title" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Título
+              </label>
+              <input
+                id="apl-title"
+                name="title"
+                type="text"
+                required
+                placeholder="Precios Argentina"
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+              />
+            </div>
+
+            <div>
+              <label for="apl-region" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Región
+              </label>
+              <select
+                id="apl-region"
+                name="regionCode"
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+              >
+                <option value="global">Global</option>
+                <option value="ar">Argentina</option>
+                <option value="latam">Sudamérica</option>
+                <option value="es">España / Europa</option>
+                <option value="eu_us">USA / México / Europa</option>
+                <option value="co_pe">Colombia / Perú</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="apl-currency" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Moneda
+              </label>
+              <input
+                id="apl-currency"
+                name="currency"
+                type="text"
+                value="USD"
+                required
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm uppercase text-[var(--text)]"
+              />
+            </div>
+
+            <div>
+              <label for="apl-order" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Orden
+              </label>
+              <input
+                id="apl-order"
+                name="sortOrder"
+                type="number"
+                value={vendor.priceLists.length + 1}
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm tabular-nums text-[var(--text)]"
+              />
+            </div>
+
+            <div class="md:col-span-4">
+              <label for="apl-shipping" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                Envíos de esta lista (una línea por regla)
+              </label>
+              <textarea
+                id="apl-shipping"
+                name="shippingSummaryText"
+                rows="2"
+                class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+              ></textarea>
+            </div>
+
+            <div class="md:col-span-4">
+              <button
+                type="submit"
+                class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+              >
+                Crear lista de precios
+              </button>
+            </div>
+          </form>
+        </details>
+
+        {vendor.priceLists.map((list) => (
+          <div class="border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <form data-edit-pricelist class="grid grid-cols-1 gap-3 border-b border-[var(--border)] pb-4 md:grid-cols-12">
+              <input type="hidden" name="id" value={list.id} />
+              <input type="hidden" name="vendorId" value={vendor.id} />
+
+              <div class="md:col-span-4">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Título lista
+                </label>
+                <input
+                  name="title"
+                  type="text"
+                  required
+                  value={list.title}
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text)]"
+                />
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Región
+                </label>
+                <select
+                  name="regionCode"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm text-[var(--text)]"
+                >
+                  <option value="global" selected={list.regionCode === 'global'}>Global</option>
+                  <option value="ar" selected={list.regionCode === 'ar'}>Argentina</option>
+                  <option value="latam" selected={list.regionCode === 'latam'}>Sudamérica</option>
+                  <option value="es" selected={list.regionCode === 'es'}>España / EU</option>
+                  <option value="eu_us" selected={list.regionCode === 'eu_us'}>USA / MX / EU</option>
+                  <option value="co_pe" selected={list.regionCode === 'co_pe'}>CO / PE</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Moneda
+                </label>
+                <input
+                  name="currency"
+                  type="text"
+                  value={list.currency}
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-sm uppercase text-[var(--text)]"
+                />
+              </div>
+
+              <div class="flex items-end md:col-span-2">
+                <label class="flex items-center gap-2 py-1.5 text-xs font-semibold">
+                  <input type="checkbox" name="isPrimary" checked={list.isPrimary} class="h-4 w-4" />
+                  <span>Lista principal</span>
+                </label>
+              </div>
+
+              <div class="flex items-end justify-end gap-2 md:col-span-2">
+                <button
+                  type="submit"
+                  class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+                >
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  data-delete-pricelist={list.id}
+                  data-pricelist-title={list.title}
+                  class="cursor-pointer border border-[var(--danger)] px-2.5 py-1.5 text-xs font-semibold text-[var(--danger)]"
+                >
+                  Borrar
+                </button>
+              </div>
+
+              <div class="md:col-span-6">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Reglas de envío (1 por línea)
+                </label>
+                <textarea
+                  name="shippingSummaryText"
+                  rows="2"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs text-[var(--text)]"
+                >{list.shippingSummary.join('\n')}</textarea>
+              </div>
+
+              <div class="md:col-span-6">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Notas de la lista
+                </label>
+                <textarea
+                  name="notes"
+                  rows="2"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs text-[var(--text)]"
+                >{list.notes ?? ''}</textarea>
+              </div>
+              <input type="hidden" name="sortOrder" value={list.sortOrder} />
+            </form>
+
+            <div class="space-y-2">
+              {list.items.map((item) => (
+                <form
+                  data-edit-price
+                  class="grid grid-cols-1 items-center gap-2 border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-2 md:grid-cols-12"
+                >
+                  <input type="hidden" name="id" value={item.id} />
+                  <input type="hidden" name="priceListId" value={list.id} />
+                  <input type="hidden" name="sortOrder" value={item.sortOrder} />
+
+                  <div class="md:col-span-4">
+                    <select
+                      name="catalogItemId"
+                      aria-label="Producto estándar"
+                      class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--text)]"
+                    >
+                      <option value="">(Ítem personalizado)</option>
+                      {catalog.map((cat) => (
+                        <option value={cat.id} selected={item.catalogItemId === cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <input
+                      name="customLabel"
+                      type="text"
+                      value={item.customLabel ?? ''}
+                      placeholder="Nombre personalizado (opc.)"
+                      class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--text)]"
+                    />
+                  </div>
+
+                  <div class="md:col-span-3">
+                    <input
+                      name="displayPrice"
+                      type="text"
+                      required
+                      value={item.displayPrice}
+                      class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs tabular-nums text-[var(--text)]"
+                    />
+                  </div>
+
+                  <div class="flex justify-end gap-1.5 md:col-span-2">
+                    <button
+                      type="submit"
+                      class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs font-semibold text-[var(--text)]"
+                    >
+                      OK
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-price={item.id}
+                      class="cursor-pointer border border-[var(--danger)] px-2 py-1 text-xs font-semibold text-[var(--danger)]"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </form>
+              ))}
+            </div>
+
+            <form
+              data-add-price
+              class="grid grid-cols-1 items-end gap-2 border-t border-[var(--border)] pt-3 md:grid-cols-12"
+            >
+              <input type="hidden" name="priceListId" value={list.id} />
+              <input type="hidden" name="sortOrder" value={list.items.length + 1} />
+
+              <div class="md:col-span-4">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Producto estándar
+                </label>
+                <select
+                  name="catalogItemId"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-xs text-[var(--text)]"
+                >
+                  <option value="">(Usar nombre personalizado)</option>
+                  {catalog.map((cat) => (
+                    <option value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="md:col-span-3">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Etiqueta custom (opc.)
+                </label>
+                <input
+                  name="customLabel"
+                  type="text"
+                  placeholder="Ej.: Botines"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-xs text-[var(--text)]"
+                />
+              </div>
+
+              <div class="md:col-span-3">
+                <label class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+                  Precio (ej.: 11$, 10$–12$, +1$)
+                </label>
+                <input
+                  name="displayPrice"
+                  type="text"
+                  required
+                  placeholder="11$"
+                  class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-xs tabular-nums text-[var(--text)]"
+                />
+              </div>
+
+              <div class="md:col-span-2">
+                <button
+                  type="submit"
+                  class="w-full cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+                >
+                  Agregar
+                </button>
+              </div>
+            </form>
+          </div>
+        ))}
+      </section>
+    </div>
+  )}
+
+  <script>
+    import {
+      adminRequest,
+      confirmAdminDelete,
+      setAdminFeedback,
+    } from '@/lib/admin/client';
+
+    const feedbackEl = document.getElementById('vendor-admin-feedback');
+
+    const editVendorForm = document.getElementById('edit-vendor-form') as HTMLFormElement | null;
+    editVendorForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(editVendorForm);
+      const res = await adminRequest('/api/admin/vendors', 'PUT', {
+        id: Number(fd.get('id')),
+        name: String(fd.get('name') ?? ''),
+        slug: String(fd.get('slug') ?? ''),
+        specialShippingBadge: String(fd.get('specialShippingBadge') ?? ''),
+        specialShippingDetails: String(fd.get('specialShippingDetails') ?? ''),
+        notes: String(fd.get('notes') ?? ''),
+        sortOrder: Number(fd.get('sortOrder') ?? 0),
+        shipsToArgentina: fd.get('shipsToArgentina') === 'on',
+        hasFreeShipping: fd.get('hasFreeShipping') === 'on',
+        isActive: fd.get('isActive') === 'on',
+      });
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      setAdminFeedback(feedbackEl, 'Perfil del vendedor guardado.');
+    });
+
+    const addLinkForm = document.getElementById('add-link-form') as HTMLFormElement | null;
+    addLinkForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(addLinkForm);
+      const res = await adminRequest('/api/admin/links', 'POST', {
+        vendorId: Number(fd.get('vendorId')),
+        kind: String(fd.get('kind') ?? 'catalog'),
+        label: String(fd.get('label') ?? ''),
+        url: String(fd.get('url') ?? ''),
+        accessPassword: String(fd.get('accessPassword') ?? ''),
+      });
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deleteLink);
+        const label = btn.dataset.linkLabel ?? 'este enlace';
+        if (!(await confirmAdminDelete(`¿Eliminar el enlace "${label}"?`))) return;
+        const res = await adminRequest('/api/admin/links', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+
+    const addListForm = document.getElementById('add-pricelist-form') as HTMLFormElement | null;
+    addListForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(addListForm);
+      const res = await adminRequest('/api/admin/price-lists', 'POST', {
+        vendorId: Number(fd.get('vendorId')),
+        title: String(fd.get('title') ?? ''),
+        regionCode: String(fd.get('regionCode') ?? 'ar'),
+        currency: String(fd.get('currency') ?? 'USD'),
+        sortOrder: Number(fd.get('sortOrder') ?? 1),
+        shippingSummaryText: String(fd.get('shippingSummaryText') ?? ''),
+        isPrimary: false,
+      });
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLFormElement>('[data-edit-pricelist]').forEach((form) => {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fd = new FormData(form);
+        const res = await adminRequest('/api/admin/price-lists', 'PUT', {
+          id: Number(fd.get('id')),
+          vendorId: Number(fd.get('vendorId')),
+          title: String(fd.get('title') ?? ''),
+          regionCode: String(fd.get('regionCode') ?? 'global'),
+          currency: String(fd.get('currency') ?? 'USD'),
+          isPrimary: fd.get('isPrimary') === 'on',
+          shippingSummaryText: String(fd.get('shippingSummaryText') ?? ''),
+          notes: String(fd.get('notes') ?? ''),
+          sortOrder: Number(fd.get('sortOrder') ?? 1),
+        });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        setAdminFeedback(feedbackEl, 'Lista de precios actualizada.');
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-pricelist]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deletePricelist);
+        const title = btn.dataset.pricelistTitle ?? 'esta lista';
+        if (
+          !(await confirmAdminDelete(
+            `¿Eliminar la lista "${title}" y todos sus precios?`
+          ))
+        )
+          return;
+        const res = await adminRequest('/api/admin/price-lists', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+
+    document.querySelectorAll<HTMLFormElement>('[data-edit-price]').forEach((form) => {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fd = new FormData(form);
+        const res = await adminRequest('/api/admin/prices', 'PUT', {
+          id: Number(fd.get('id')),
+          priceListId: Number(fd.get('priceListId')),
+          catalogItemId: fd.get('catalogItemId') ? Number(fd.get('catalogItemId')) : null,
+          customLabel: String(fd.get('customLabel') ?? ''),
+          displayPrice: String(fd.get('displayPrice') ?? ''),
+          sortOrder: Number(fd.get('sortOrder') ?? 1),
+        });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        setAdminFeedback(feedbackEl, 'Precio guardado.');
+      });
+    });
+
+    document.querySelectorAll<HTMLFormElement>('[data-add-price]').forEach((form) => {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fd = new FormData(form);
+        const res = await adminRequest('/api/admin/prices', 'POST', {
+          priceListId: Number(fd.get('priceListId')),
+          catalogItemId: fd.get('catalogItemId') ? Number(fd.get('catalogItemId')) : null,
+          customLabel: String(fd.get('customLabel') ?? ''),
+          displayPrice: String(fd.get('displayPrice') ?? ''),
+          sortOrder: Number(fd.get('sortOrder') ?? 1),
+        });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-price]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deletePrice);
+        if (!(await confirmAdminDelete('¿Eliminar este ítem de precio?'))) return;
+        const res = await adminRequest('/api/admin/prices', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+  </script>
+</BaseLayout>

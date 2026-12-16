@@ -1,0 +1,240 @@
+---
+import AdminNav from '@/components/AdminNav.astro';
+import { getDb } from '@/db/client';
+import { getCatalogProducts } from '@/db/queries';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const catalog = await getCatalogProducts(getDb());
+---
+
+<BaseLayout title="Admin · Catálogo Estándar">
+  <AdminNav current="catalog" />
+
+  <section class="space-y-6">
+    <div>
+      <h1 class="m-0 text-2xl font-bold tracking-tight text-[var(--text)]">
+        Catálogo estándar de productos
+      </h1>
+      <p class="mt-1 mb-0 text-sm text-[var(--text-muted)]">
+        Términos unificados y alias de búsqueda para evitar duplicados entre vendedores.
+      </p>
+    </div>
+
+    <p id="admin-catalog-feedback" hidden role="status"></p>
+
+    <details class="disclosure">
+      <summary class="text-sm">Nuevo producto estándar</summary>
+      <form id="new-catalog-form" class="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
+        <div class="md:col-span-3">
+          <label for="nc-name" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Nombre
+          </label>
+          <input
+            id="nc-name"
+            name="name"
+            type="text"
+            required
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="nc-slug" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Slug
+          </label>
+          <input
+            id="nc-slug"
+            name="slug"
+            type="text"
+            required
+            placeholder="short_retro"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm tabular-nums text-[var(--text)]"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="nc-cat" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Categoría
+          </label>
+          <select
+            id="nc-cat"
+            name="category"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          >
+            <option value="jerseys">Camisetas</option>
+            <option value="shorts">Shorts</option>
+            <option value="kits">Kits</option>
+            <option value="outerwear">Abrigo</option>
+            <option value="other_sports">Otros deportes</option>
+            <option value="extras">Extras</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="nc-aliases" class="mb-1 block text-xs font-semibold uppercase text-[var(--text-muted)]">
+            Alias (separados por coma)
+          </label>
+          <input
+            id="nc-aliases"
+            name="aliasesText"
+            type="text"
+            placeholder="alias1, alias2"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-sm text-[var(--text)]"
+          />
+        </div>
+
+        <div class="flex items-end md:col-span-1">
+          <input type="hidden" name="sortOrder" value={catalog.length + 1} />
+          <button
+            type="submit"
+            class="w-full cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+          >
+            Crear
+          </button>
+        </div>
+      </form>
+    </details>
+
+    <div class="space-y-2">
+      {catalog.map((item) => (
+        <form
+          data-edit-catalog
+          class="grid grid-cols-1 items-center gap-2 border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 md:grid-cols-12"
+        >
+          <input type="hidden" name="id" value={item.id} />
+          <input type="hidden" name="slug" value={item.slug} />
+
+          <div class="md:col-span-3">
+            <input
+              name="name"
+              type="text"
+              required
+              value={item.name}
+              aria-label="Nombre"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-sm font-medium text-[var(--text)]"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <select
+              name="category"
+              aria-label="Categoría"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--text)]"
+            >
+              <option value="jerseys" selected={item.category === 'jerseys'}>Camisetas</option>
+              <option value="shorts" selected={item.category === 'shorts'}>Shorts</option>
+              <option value="kits" selected={item.category === 'kits'}>Kits</option>
+              <option value="outerwear" selected={item.category === 'outerwear'}>Abrigo</option>
+              <option value="other_sports" selected={item.category === 'other_sports'}>Otros deportes</option>
+              <option value="extras" selected={item.category === 'extras'}>Extras</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <input
+              name="aliasesText"
+              type="text"
+              value={item.aliases.join(', ')}
+              aria-label="Alias de búsqueda"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--text)]"
+            />
+          </div>
+
+          <div class="md:col-span-1">
+            <input
+              name="sortOrder"
+              type="number"
+              value={item.sortOrder}
+              aria-label="Orden"
+              class="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs tabular-nums text-[var(--text)]"
+            />
+          </div>
+
+          <div class="flex justify-end gap-1.5 md:col-span-2">
+            <button
+              type="submit"
+              class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--text)]"
+            >
+              Guardar
+            </button>
+            <button
+              type="button"
+              data-delete-catalog={item.id}
+              data-catalog-name={item.name}
+              class="cursor-pointer border border-[var(--danger)] px-2 py-1 text-xs font-semibold text-[var(--danger)]"
+            >
+              ×
+            </button>
+          </div>
+        </form>
+      ))}
+    </div>
+  </section>
+
+  <script>
+    import {
+      adminRequest,
+      confirmAdminDelete,
+      setAdminFeedback,
+    } from '@/lib/admin/client';
+
+    const feedbackEl = document.getElementById('admin-catalog-feedback');
+    const createForm = document.getElementById('new-catalog-form') as HTMLFormElement | null;
+
+    createForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fd = new FormData(createForm);
+      const res = await adminRequest('/api/admin/catalog', 'POST', {
+        name: String(fd.get('name') ?? ''),
+        slug: String(fd.get('slug') ?? ''),
+        category: String(fd.get('category') ?? 'jerseys'),
+        aliasesText: String(fd.get('aliasesText') ?? ''),
+        sortOrder: Number(fd.get('sortOrder') ?? 0),
+      });
+      if (!res.ok) {
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLFormElement>('[data-edit-catalog]').forEach((form) => {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fd = new FormData(form);
+        const res = await adminRequest('/api/admin/catalog', 'PUT', {
+          id: Number(fd.get('id')),
+          slug: String(fd.get('slug') ?? ''),
+          name: String(fd.get('name') ?? ''),
+          category: String(fd.get('category') ?? 'jerseys'),
+          aliasesText: String(fd.get('aliasesText') ?? ''),
+          sortOrder: Number(fd.get('sortOrder') ?? 0),
+        });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        setAdminFeedback(feedbackEl, 'Producto estándar actualizado.');
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-catalog]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.deleteCatalog);
+        const name = btn.dataset.catalogName ?? 'este producto';
+        if (
+          !(await confirmAdminDelete(
+            `¿Eliminar "${name}" del catálogo estándar? Los precios existentes conservarán su valor.`
+          ))
+        )
+          return;
+        const res = await adminRequest('/api/admin/catalog', 'DELETE', { id });
+        if (!res.ok) {
+          setAdminFeedback(feedbackEl, res.error, true);
+          return;
+        }
+        window.location.reload();
+      });
+    });
+  </script>
+</BaseLayout>
