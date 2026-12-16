@@ -39,18 +39,26 @@ export function formatArsWhole(amount: number): string {
 }
 
 /**
- * Formats a USD amount without trailing ".00" for whole numbers and comma decimals otherwise.
+ * Formats a numeric amount without trailing ".00" for whole numbers and comma decimals otherwise.
  */
-export function formatUsdWholeOrDecimal(amount: number): string {
+export function formatAmountNumber(amount: number): string {
   if (Number.isInteger(amount)) {
-    return `$${amount}`;
+    return String(amount);
   }
   const fixed = amount.toFixed(2).replace(/0$/, '');
-  return `$${fixed.replace('.', ',')}`;
+  return fixed.replace('.', ',');
 }
 
 /**
- * Formats a single base price in USD or converts it to whole ARS when an ARS rate is active.
+ * Formats a USD amount without trailing ".00" for whole numbers and comma decimals otherwise.
+ * @deprecated Use formatAmountNumber or formatBasePrice instead.
+ */
+export function formatUsdWholeOrDecimal(amount: number): string {
+  return formatAmountNumber(amount);
+}
+
+/**
+ * Formats a single base price in "<amount> USD" or converts it to whole ARS when an ARS rate is active.
  */
 export function formatBasePrice(
   usdAmount: number,
@@ -59,7 +67,7 @@ export function formatBasePrice(
   sellRate: number | null
 ): string {
   if (mode === 'usd' || currency !== 'USD' || sellRate === null || sellRate <= 0) {
-    return `${formatUsdWholeOrDecimal(usdAmount)} ${currency}`;
+    return `${formatAmountNumber(usdAmount)} ${currency}`;
   }
   return `${formatArsWhole(usdAmount * sellRate)} ARS`;
 }
@@ -73,37 +81,50 @@ export interface ConvertiblePriceRow {
 }
 
 /**
- * Formats a table price row in original currency or converted to ARS using the selected sell rate.
+ * Formats a table price row uniformly as "<amount> USD" in USD mode or converted to ARS when active.
  */
 export function convertPriceRowDisplay(
   row: ConvertiblePriceRow,
   mode: CurrencyMode,
   sellRate: number | null
 ): string {
-  if (
-    mode === 'usd' ||
-    row.currency !== 'USD' ||
-    sellRate === null ||
-    sellRate <= 0 ||
-    row.amountMin === null ||
-    row.valueType === 'consult'
-  ) {
+  if (row.valueType === 'consult' || row.amountMin === null) {
     return row.displayPrice;
   }
 
-  const minArs = formatArsWhole(row.amountMin * sellRate);
-  if (row.valueType === 'surcharge') {
-    if (row.amountMax !== null) {
-      return `+${minArs}/+${formatArsWhole(row.amountMax * sellRate)} ARS`;
+  if (mode !== 'usd' && row.currency === 'USD' && sellRate !== null && sellRate > 0) {
+    const minArs = formatArsWhole(row.amountMin * sellRate);
+    if (row.valueType === 'surcharge') {
+      if (row.amountMax !== null) {
+        return `+${minArs}/+${formatArsWhole(row.amountMax * sellRate)} ARS`;
+      }
+      return `+${minArs} ARS`;
     }
-    return `+${minArs} ARS`;
+
+    if (row.valueType === 'range' && row.amountMax !== null) {
+      return `${minArs}–${formatArsWhole(row.amountMax * sellRate)} ARS`;
+    }
+
+    return `${minArs} ARS`;
   }
 
-  if (row.valueType === 'range' && row.amountMax !== null) {
-    return `${minArs}–${formatArsWhole(row.amountMax * sellRate)} ARS`;
+  if (row.currency === 'USD') {
+    const minFormatted = formatAmountNumber(row.amountMin);
+    if (row.valueType === 'surcharge') {
+      if (row.amountMax !== null) {
+        return `+${minFormatted}/+${formatAmountNumber(row.amountMax)} USD`;
+      }
+      return `+${minFormatted} USD`;
+    }
+
+    if (row.valueType === 'range' && row.amountMax !== null) {
+      return `${minFormatted}–${formatAmountNumber(row.amountMax)} USD`;
+    }
+
+    return `${minFormatted} USD`;
   }
 
-  return `${minArs} ARS`;
+  return row.displayPrice;
 }
 
 export interface VendorBasePrices {

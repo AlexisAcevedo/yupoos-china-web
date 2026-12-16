@@ -1,9 +1,10 @@
 ---
+import EricSpecialOrdersDialog from '@/components/EricSpecialOrdersDialog.astro';
 import { getDb } from '@/db/client';
 import { getVendorBySlug } from '@/db/queries';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
-import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
+import { convertPriceRowDisplay, CURRENCY_OPTIONS } from '@/lib/dolar/currency';
 
 const slug = Astro.params.slug ?? '';
 const vendor = await getVendorBySlug(getDb(), slug);
@@ -21,6 +22,18 @@ const primaryCatalogLinks = vendor?.links.filter((l) => l.kind === 'catalog') ??
 const extraCatalogLinks = vendor?.links.filter((l) => l.kind === 'extra_catalog') ?? [];
 const primaryList = vendor?.priceLists.find((l) => l.isPrimary) ?? vendor?.priceLists[0];
 const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id) ?? [];
+
+function sanitizeVendorNotes(vendorSlug: string, notes: string | null): string | null {
+  if (!notes) return null;
+  if (vendorSlug !== 'eric') return notes;
+  return notes.replace(
+    'Ver la pestaña "Pedidos especiales con Eric".',
+    'Consultá el botón "Pedidos especiales" en esta ficha para ver el tutorial paso a paso.'
+  );
+}
+
+const displayNotes = vendor ? sanitizeVendorNotes(vendor.slug, vendor.notes) : null;
+const isEric = vendor?.slug === 'eric';
 ---
 
 <BaseLayout
@@ -55,9 +68,9 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
             <h1 class="font-display m-0 mt-1 text-4xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)] sm:text-5xl">
               {vendor.name}
             </h1>
-            {vendor.notes && (
+            {displayNotes && (
               <p class="mt-2.5 mb-0 max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">
-                {vendor.notes}
+                {displayNotes}
               </p>
             )}
           </div>
@@ -90,9 +103,20 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
 
         {vendor.specialShippingDetails && (
           <div class="mt-4 border-l-4 border-[var(--warning)] bg-[var(--surface-alt)] p-4 text-sm leading-relaxed text-[var(--text)]">
-            <strong class="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)]">
-              Aclaración especial de pago y envío
-            </strong>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong class="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)]">
+                Aclaración especial de pago y envío
+              </strong>
+              {isEric && (
+                <button
+                  type="button"
+                  data-open-eric-orders
+                  class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] hover:opacity-90 transition-opacity"
+                >
+                  Pedidos especiales · Cómo pedir
+                </button>
+              )}
+            </div>
             <p class="mt-1.5 mb-0">{vendor.specialShippingDetails}</p>
           </div>
         )}
@@ -247,7 +271,17 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
                         data-display-price={item.displayPrice}
                         class="tabular-nums font-semibold"
                       >
-                        {item.displayPrice}
+                        {convertPriceRowDisplay(
+                          {
+                            valueType: item.valueType,
+                            amountMin: item.amountMin,
+                            amountMax: item.amountMax,
+                            displayPrice: item.displayPrice,
+                            currency: primaryList.currency,
+                          },
+                          'usd',
+                          null
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -314,7 +348,17 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
                               data-display-price={item.displayPrice}
                               class="tabular-nums font-semibold"
                             >
-                              {item.displayPrice}
+                              {convertPriceRowDisplay(
+                                {
+                                  valueType: item.valueType,
+                                  amountMin: item.amountMin,
+                                  amountMax: item.amountMax,
+                                  displayPrice: item.displayPrice,
+                                  currency: list.currency,
+                                },
+                                'usd',
+                                null
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -337,6 +381,8 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
       )}
     </div>
   )}
+
+  {isEric && <EricSpecialOrdersDialog />}
 
   <script>
     import {

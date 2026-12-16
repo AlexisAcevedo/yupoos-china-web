@@ -7,7 +7,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
 import {
   extractVendorBasePrices,
-  formatUsdWholeOrDecimal,
+  formatBasePrice,
 } from '@/lib/dolar/currency';
 import {
   filterVendors,
@@ -298,7 +298,7 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
                         data-amount-usd={basePrices.fanMin}
                         data-currency={basePrices.currency}
                       >
-                        {formatUsdWholeOrDecimal(basePrices.fanMin)} {basePrices.currency}
+                        {formatBasePrice(basePrices.fanMin, basePrices.currency, 'usd', null)}
                       </span>{' '}
                       <span class="text-[var(--text-muted)]">(Fan)</span>
                     </span>
@@ -313,7 +313,7 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
                         data-amount-usd={basePrices.playerMin}
                         data-currency={basePrices.currency}
                       >
-                        {formatUsdWholeOrDecimal(basePrices.playerMin)} {basePrices.currency}
+                        {formatBasePrice(basePrices.playerMin, basePrices.currency, 'usd', null)}
                       </span>{' '}
                       <span class="text-[var(--text-muted)]">(Player)</span>
                     </span>

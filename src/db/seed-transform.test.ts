@@ -146,6 +146,8 @@ describe('buildSeedDataset', () => {
     expect(eric!.specialShippingBadge).toBeTruthy();
     expect(eric!.specialShippingDetails).toContain('35 USD/kg');
     expect(eric!.specialShippingDetails).toContain('45 USD/kg');
+    expect(eric!.notes).not.toContain('Ver la pestaña "Pedidos especiales con Eric"');
+    expect(eric!.notes).toContain('Pedidos especiales');
 
     const ericProtected = dataset.vendorLinks.filter(
       (l) => l.vendorId === eric!.id && l.accessPassword !== null
