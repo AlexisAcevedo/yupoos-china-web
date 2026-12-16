@@ -14,7 +14,7 @@ describe('buildContentSecurityPolicy', () => {
   it('permits 17track only on script-src and frame-src when allow17Track is true', () => {
     const csp = buildContentSecurityPolicy({ allow17Track: true });
     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://www.17track.net");
-    expect(csp).toContain("frame-src https://www.17track.net");
+    expect(csp).toContain("frame-src https://www.17track.net https://t.17track.net");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
   });

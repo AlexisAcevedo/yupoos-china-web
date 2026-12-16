@@ -352,6 +352,7 @@ export const CANONICAL_CATALOG: CatalogSeedRow[] = [
 ];
 
 const EXCLUDED_VENDOR_SLUGS = new Set(['ming']);
+const ARGENTINA_PRIMARY_VENDOR_SLUGS = new Set(['annie', 'huang', 'xiaoli']);
 
 export function parsePriceString(raw: string): ParsedPrice {
   const displayPrice = raw.trim();
@@ -783,6 +784,23 @@ export function buildSeedDataset(
           displayPrice: parsed.displayPrice,
           sortOrder: detailOrder++,
         });
+      }
+    }
+
+    if (ARGENTINA_PRIMARY_VENDOR_SLUGS.has(rawVendor.id)) {
+      const vendorLists = vendorPriceLists.filter((pl) => pl.vendorId === vendorId);
+      const baseList = vendorLists.find((pl) => pl.id === baseListId);
+      const arList = vendorLists.find((pl) => pl.id !== baseListId && pl.regionCode === 'ar');
+      if (baseList && arList) {
+        baseList.title = 'Resto del mundo';
+        baseList.isPrimary = false;
+        baseList.sortOrder = 2;
+
+        arList.isPrimary = true;
+        arList.sortOrder = 1;
+        if (arList.shippingSummary.length === 0 && baseList.shippingSummary.length > 0) {
+          arList.shippingSummary = [...baseList.shippingSummary];
+        }
       }
     }
   }

@@ -29,20 +29,21 @@ export default defineConfig(({ mode }) => {
           name: 'yupoo-tg-web-db',
           ...(d1Id ? { id: d1Id } : {}),
         }),
-        ...(process.env.CF_ACCESS_TEAM_DOMAIN
-          ? { CF_ACCESS_TEAM_DOMAIN: bindings.text(process.env.CF_ACCESS_TEAM_DOMAIN) }
-          : {}),
-        ...(process.env.CF_ACCESS_AUD
-          ? { CF_ACCESS_AUD: bindings.text(process.env.CF_ACCESS_AUD) }
-          : {}),
-        ...(process.env.ADMIN_ALLOWED_EMAIL
-          ? { ADMIN_ALLOWED_EMAIL: bindings.text(process.env.ADMIN_ALLOWED_EMAIL) }
-          : {}),
-        ...(mode === 'production'
-          ? { ADMIN_DEV_BYPASS: bindings.text('false') }
-          : process.env.ADMIN_DEV_BYPASS
-            ? { ADMIN_DEV_BYPASS: bindings.text(process.env.ADMIN_DEV_BYPASS) }
-            : {}),
+        CF_ACCESS_TEAM_DOMAIN: process.env.CF_ACCESS_TEAM_DOMAIN
+          ? bindings.text(process.env.CF_ACCESS_TEAM_DOMAIN)
+          : bindings.secret(),
+        CF_ACCESS_AUD: process.env.CF_ACCESS_AUD
+          ? bindings.text(process.env.CF_ACCESS_AUD)
+          : bindings.secret(),
+        ADMIN_ALLOWED_EMAIL: process.env.ADMIN_ALLOWED_EMAIL
+          ? bindings.text(process.env.ADMIN_ALLOWED_EMAIL)
+          : bindings.secret(),
+        ADMIN_DEV_BYPASS:
+          mode === 'development'
+            ? process.env.ADMIN_DEV_BYPASS
+              ? bindings.text(process.env.ADMIN_DEV_BYPASS)
+              : bindings.secret()
+            : bindings.text('false'),
       },
     },
   };

@@ -30,12 +30,14 @@ if (!vendor) {
 
   {!vendor ? (
     <section class="border border-[var(--border)] bg-[var(--surface)] p-6">
-      <h1 class="m-0 text-xl font-bold text-[var(--text)]">Vendedor no encontrado</h1>
+      <h1 class="font-display m-0 text-3xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+        Vendedor no encontrado
+      </h1>
     </section>
   ) : (
     <div class="space-y-6">
       <section class="border border-[var(--border)] bg-[var(--surface)] p-5">
-        <h1 class="mt-0 mb-4 text-xl font-bold text-[var(--text)]">
+        <h1 class="font-display mt-0 mb-4 text-3xl font-extrabold uppercase tracking-tight text-[var(--text)]">
           Editar vendedor: {vendor.name}
         </h1>
 

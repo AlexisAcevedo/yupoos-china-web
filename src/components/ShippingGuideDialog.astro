@@ -1,0 +1,123 @@
+---
+---
+
+<dialog
+  id="shipping-guide-dialog"
+  aria-labelledby="shipping-guide-title"
+  class="m-auto w-full max-w-2xl p-0"
+  {...({ closedby: 'any' } as Record<string, string>)}
+>
+  <div class="border-b border-[var(--border)] bg-[var(--surface-alt)] px-4 py-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 bg-[var(--accent)]" aria-hidden="true"></span>
+      <h1
+        id="shipping-guide-title"
+        class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]"
+      >
+        Guía de métodos de envío
+      </h1>
+    </div>
+
+    <form method="dialog">
+      <button
+        type="submit"
+        autofocus
+        aria-label="Cerrar guía de envíos"
+        class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)]"
+      >
+        Cerrar ✕
+      </button>
+    </form>
+  </div>
+
+  <div class="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+    <section class="p-4 space-y-2.5">
+      <p class="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+        Correo tradicional
+      </p>
+      <h2 class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+        EMS / Correo Argentino
+      </h2>
+      <ul class="m-0 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+        <li>
+          <strong class="text-[var(--text)]">Tarifa por prenda:</strong> costo fijo según cantidad o envío gratis a partir de 3 a 5 unidades en la mayoría de vendedores.
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Aduana y declaración:</strong> ingresa por Correo Argentino con aviso de compra en ePago (franquicia de USD 50 por envío + tasa de correo).
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Cuándo conviene:</strong> ideal para pedidos chicos o medianos (1 a 4 prendas) buscando menor costo total.
+        </li>
+      </ul>
+    </section>
+
+    <section class="p-4 space-y-2.5">
+      <p class="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
+        Flete aparte por peso
+      </p>
+      <h2 class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]">
+        Por Kg / Courier Privado
+      </h2>
+      <ul class="m-0 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+        <li>
+          <strong class="text-[var(--text)]">Tarifa por peso:</strong> las prendas tienen un precio base menor sin envío incluido; el flete se calcula por kilo (~0,20–0,25 kg por camiseta).
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Modalidad (ej. Eric):</strong> permite elegir entre courier privado puerta a puerta (ej. Golden Box Express) o EMS calculado por kg.
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Cuándo conviene:</strong> útil en pedidos de varias camisetas donde el costo por kilo amortiza mejor el envío.
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2.5">
+    <p class="m-0 text-xs text-[var(--text-muted)]">
+      Consulte siempre las condiciones vigentes y tiempos estimados con cada vendedor antes de abonar.
+    </p>
+    <a
+      href="/dudas"
+      class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)] no-underline hover:underline"
+    >
+      Ver dudas frecuentes →
+    </a>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('shipping-guide-dialog') as HTMLDialogElement | null;
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    const trigger = target?.closest<HTMLElement>('[data-open-shipping-guide]');
+    if (!trigger || !dialog) return;
+    event.stopPropagation();
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  });
+
+  if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (event: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect();
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutside(event);
+    });
+    dialog.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutside(event) && dialog.open) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    });
+  }
+</script>

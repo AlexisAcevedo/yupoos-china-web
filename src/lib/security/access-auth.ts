@@ -81,6 +81,7 @@ export function isAdminPath(pathname: string): boolean {
   return (
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||
+    pathname === '/api/admin' ||
     pathname.startsWith('/api/admin/')
   );
 }
@@ -126,6 +127,7 @@ export async function verifyAdminRequest(
   try {
     const jwks = options.jwksOverride ?? getRemoteJwks(teamDomain);
     const { payload } = await jwtVerify(token, jwks, {
+      algorithms: ['RS256'],
       issuer: teamDomain,
       audience,
     });

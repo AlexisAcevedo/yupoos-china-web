@@ -6,6 +6,7 @@ import {
   priceListInputSchema,
   vendorInputSchema,
   vendorLinkInputSchema,
+  vendorReorderSchema,
 } from './admin-schemas';
 
 describe('vendorInputSchema', () => {
@@ -121,5 +122,18 @@ describe('faqInputSchema', () => {
       isPublished: true,
     });
     expect(parsed.isPublished).toBe(true);
+  });
+});
+
+describe('vendorReorderSchema', () => {
+  it('accepts valid positive ID lists and coerces numeric strings', () => {
+    const parsed = vendorReorderSchema.parse({ orderedIds: ['3', 1, '2'] });
+    expect(parsed.orderedIds).toEqual([3, 1, 2]);
+  });
+
+  it('rejects empty lists, non-positive IDs, and duplicate IDs', () => {
+    expect(vendorReorderSchema.safeParse({ orderedIds: [] }).success).toBe(false);
+    expect(vendorReorderSchema.safeParse({ orderedIds: [1, 0, 2] }).success).toBe(false);
+    expect(vendorReorderSchema.safeParse({ orderedIds: [1, 2, 1] }).success).toBe(false);
   });
 });

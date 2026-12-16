@@ -189,6 +189,39 @@ describe('buildSeedDataset', () => {
     );
   });
 
+  it('promotes Precios Argentina to primary and renames global list to Resto del mundo for Annie, Huang, and Xiaoli', () => {
+    for (const slug of ['annie', 'huang', 'xiaoli']) {
+      const vendor = dataset.vendors.find((v) => v.slug === slug);
+      expect(vendor).toBeDefined();
+      const lists = dataset.vendorPriceLists
+        .filter((pl) => pl.vendorId === vendor!.id)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+
+      expect(lists).toHaveLength(2);
+      expect(lists[0]).toMatchObject({
+        regionCode: 'ar',
+        title: 'Precios Argentina',
+        isPrimary: true,
+        sortOrder: 1,
+      });
+      expect(lists[1]).toMatchObject({
+        regionCode: 'global',
+        title: 'Resto del mundo',
+        isPrimary: false,
+        sortOrder: 2,
+      });
+    }
+
+    const annie = dataset.vendors.find((v) => v.slug === 'annie')!;
+    const annieArList = dataset.vendorPriceLists.find(
+      (pl) => pl.vendorId === annie.id && pl.regionCode === 'ar'
+    )!;
+    expect(annieArList.shippingSummary).toEqual([
+      'China Post (avión): +10$',
+      'EMS (avión): +15$',
+    ]);
+  });
+
   it('imports all 15 FAQs and updates FAQ #13 to reference /rastreo in neutral Spanish', () => {
     expect(dataset.faqs).toHaveLength(15);
     const faq13 = dataset.faqs.find((f) => f.sortOrder === 13);
