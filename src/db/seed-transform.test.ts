@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -108,23 +108,189 @@ describe('extractLabelAndPassword', () => {
   });
 });
 
+const RAW_VENDORS_FIXTURE = {
+  extractedAt: '2026-12-15',
+  vendors: [
+    {
+      id: 'ming',
+      name: 'Ming',
+      tags: ['Envíos AR'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8610000000000' }],
+      notes: [],
+      prices_base: { title: 'Precios', items: [{ item: 'Fan', price: '10$' }] },
+      shipping_base: [],
+      additional_details: [],
+    },
+    {
+      id: 'eric',
+      name: 'Eric',
+      tags: ['Envíos AR'],
+      links: [
+        { label: 'WhatsApp', href: 'https://wa.me/8618045895247' },
+        { label: 'Fan 3 🔑 bmd56789', href: 'https://eric-fan3.x.yupoo.com' },
+        { label: 'Entrenamiento 2 🔑 2084888', href: 'https://eric-train2.x.yupoo.com' },
+      ],
+      extra_catalogs: [
+        { label: 'Accesorios 🔑 66668888', href: 'https://eric-acc.x.yupoo.com' },
+      ],
+      notes: [
+        'Precios en USD para Argentina, SIN envío incluido: el flete se cobra aparte por kilo (aprox. 0,20–0,25 kg por camiseta). Ver la pestaña "Pedidos especiales con Eric".',
+      ],
+      prices_base: {
+        title: 'Precios Argentina',
+        items: [{ item: 'Fan', price: '7$' }],
+      },
+      shipping_base: ['Argentina · EMS: 35$/kg', 'Argentina · Courier Golden Box: 45$/kg'],
+      additional_details: [],
+    },
+    {
+      id: 'bond',
+      name: 'Bond',
+      tags: ['Envíos AR', 'Envío gratis'],
+      links: [
+        { label: 'Catálogo 1', href: 'http://775180006.x.yupoo.com/categories/2854915' },
+        { label: 'Catálogo 2', href: 'http://munichmy.x.yupoo.com/albums?tab=gallery' },
+      ],
+      notes: [],
+      prices_base: {
+        title: 'Precios',
+        items: [
+          { item: 'Fan', price: '8$' },
+          { item: 'Short Fan', price: '8$' },
+          { item: 'Short Player', price: '12$' },
+          { item: 'Shorts', price: 'Fan 8$ / Player 12$' },
+        ],
+      },
+      shipping_base: [],
+      additional_details: [],
+    },
+    {
+      id: 'jerry',
+      name: 'Jerry',
+      tags: ['Sin envíos a Argentina'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8611111111111' }],
+      notes: [],
+      prices_base: { title: 'Precios', items: [{ item: 'Fan', price: '11$' }] },
+      shipping_base: [],
+      additional_details: [],
+    },
+    {
+      id: 'king',
+      name: 'King',
+      tags: ['Sin envíos a Argentina'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8622222222222' }],
+      notes: [],
+      prices_base: {
+        title: 'Precios',
+        items: [{ item: 'Shorts', price: '9$' }],
+      },
+      shipping_base: [],
+      additional_details: [],
+    },
+    {
+      id: 'mai',
+      name: 'Mai',
+      tags: ['Envíos AR'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8633333333333' }],
+      notes: [],
+      prices_base: {
+        title: 'Precios',
+        items: [{ item: 'Shorts', price: '14$' }],
+      },
+      shipping_base: [],
+      additional_details: [],
+    },
+    {
+      id: 'annie',
+      name: 'Annie',
+      tags: ['Envíos AR'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8644444444444' }],
+      notes: [],
+      prices_base: { title: 'Precios', items: [{ item: 'Fan', price: '12$' }] },
+      shipping_base: ['China Post (avión): +10$', 'EMS (avión): +15$'],
+      additional_details: [
+        {
+          summary: 'Argentina',
+          title: 'Precios Argentina',
+          items: [{ item: 'Fan', price: '12$' }],
+          shipping: [],
+        },
+      ],
+    },
+    {
+      id: 'huang',
+      name: 'Huang',
+      tags: ['Envíos AR'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8655555555555' }],
+      notes: [],
+      prices_base: { title: 'Precios', items: [{ item: 'Fan', price: '12$' }] },
+      shipping_base: ['China Post (avión): +10$'],
+      additional_details: [
+        {
+          summary: 'Argentina',
+          title: 'Precios Argentina',
+          items: [{ item: 'Fan', price: '12$' }],
+          shipping: [],
+        },
+      ],
+    },
+    {
+      id: 'xiaoli',
+      name: 'Xiaoli',
+      tags: ['Envíos AR'],
+      links: [{ label: 'WhatsApp', href: 'https://wa.me/8666666666666' }],
+      notes: [],
+      prices_base: { title: 'Precios', items: [{ item: 'Fan', price: '12$' }] },
+      shipping_base: ['China Post (avión): +10$'],
+      additional_details: [
+        {
+          summary: 'Argentina',
+          title: 'Precios Argentina',
+          items: [{ item: 'Fan', price: '12$' }],
+          shipping: [],
+        },
+      ],
+    },
+  ],
+};
+
+const RAW_FAQ_FIXTURE = {
+  faq: [
+    { id: 1, question: '¿Cómo elijo el talle Fan o Player?', answers: ['Revisá la guía de talles.'] },
+    {
+      id: 13,
+      question: '¿Dónde sigo el código de seguimiento?',
+      answers: ['Andá a la pestaña de seguimiento y pegá el código que vas a ver ahí.'],
+    },
+    { id: 15, question: '¿Venden directamente en el sitio?', answers: ['Aviso legal.'] },
+  ],
+  specialShipping: {
+    eric: {
+      payment: 'PayPal directo',
+      estimatedWeightPerShirt: '0.20–0.25 kg',
+      argentinaOptions: [
+        { method: 'EMS', rate: '35 USD/kg', estimatedDelivery: '15–25 días hábiles', notes: 'Correo Argentino / ARCA' },
+        { method: 'Golden Box Express', rate: '45 USD/kg', estimatedDelivery: '30–35 días', notes: 'Courier vía Paraguay' },
+      ],
+      spainAndEurope: { currency: 'EUR', shippingIncluded: true, minimumUnits: 5 },
+    },
+  },
+};
+
+const rawVendorsPath = resolve(process.cwd(), 'reference/alewizard-vendors-raw.json');
+const rawFaqPath = resolve(process.cwd(), 'reference/alewizard-faq-and-guides.json');
+const hasLocalReferenceFiles = existsSync(rawVendorsPath) && existsSync(rawFaqPath);
+
 describe('buildSeedDataset', () => {
-  const rawVendors = JSON.parse(
-    readFileSync(resolve(process.cwd(), 'reference/alewizard-vendors-raw.json'), 'utf8')
-  );
-  const rawFaq = JSON.parse(
-    readFileSync(resolve(process.cwd(), 'reference/alewizard-faq-and-guides.json'), 'utf8')
-  );
+  const dataset = buildSeedDataset(RAW_VENDORS_FIXTURE, RAW_FAQ_FIXTURE);
 
-  const dataset = buildSeedDataset(rawVendors, rawFaq);
-
-  it('imports exactly 13 vendors and excludes ming', () => {
-    expect(dataset.vendors).toHaveLength(13);
+  it('excludes ming and keeps all other vendors from input', () => {
+    expect(dataset.vendors).toHaveLength(8);
     expect(dataset.vendors.some((v) => v.slug === 'ming')).toBe(false);
   });
 
   it('normalizes every vendor link URL to HTTPS (including Bond legacy http links)', () => {
-    expect(dataset.vendorLinks.length).toBeGreaterThan(30);
+    expect(dataset.vendorLinks.length).toBeGreaterThan(8);
     for (const link of dataset.vendorLinks) {
       expect(link.url.startsWith('https://')).toBe(true);
     }
@@ -155,7 +321,7 @@ describe('buildSeedDataset', () => {
     expect(ericProtected).toHaveLength(3);
   });
 
-  it('marks jerry and king as not shipping to Argentina while all other 11 ship to AR', () => {
+  it('marks jerry and king as not shipping to Argentina while all other vendors ship to AR', () => {
     const noAr = dataset.vendors
       .filter((v) => !v.shipsToArgentina)
       .map((v) => v.slug)
@@ -163,7 +329,7 @@ describe('buildSeedDataset', () => {
     expect(noAr).toEqual(['jerry', 'king']);
 
     const yesAr = dataset.vendors.filter((v) => v.shipsToArgentina);
-    expect(yesAr).toHaveLength(11);
+    expect(yesAr).toHaveLength(6);
   });
 
   it('drops duplicate combined Shorts rows when Short Fan/Player split exists, keeping standalone Shorts', () => {
@@ -224,8 +390,8 @@ describe('buildSeedDataset', () => {
     ]);
   });
 
-  it('imports all 15 FAQs and updates FAQ #13 to reference /rastreo in neutral Spanish', () => {
-    expect(dataset.faqs).toHaveLength(15);
+  it('imports FAQs and updates FAQ #13 to reference /rastreo in neutral Spanish', () => {
+    expect(dataset.faqs).toHaveLength(3);
     const faq13 = dataset.faqs.find((f) => f.sortOrder === 13);
     expect(faq13).toBeDefined();
     expect(faq13!.answer).toContain('/rastreo');
@@ -240,10 +406,21 @@ describe('buildSeedDataset', () => {
       .split('\n')
       .map((l) => l.trim())
       .filter((l) => l.length > 0 && !l.startsWith('--'));
-    expect(lines.length).toBeGreaterThan(400);
+    expect(lines.length).toBeGreaterThan(30);
     for (const line of lines) {
       expect(line.startsWith('INSERT OR IGNORE INTO ')).toBe(true);
       expect(line.endsWith(');')).toBe(true);
     }
   });
+
+  it.runIf(hasLocalReferenceFiles)(
+    'also transforms local reference JSON files into 13 vendors and 15 FAQs when present',
+    () => {
+      const rawVendors = JSON.parse(readFileSync(rawVendorsPath, 'utf8'));
+      const rawFaq = JSON.parse(readFileSync(rawFaqPath, 'utf8'));
+      const localDataset = buildSeedDataset(rawVendors, rawFaq);
+      expect(localDataset.vendors).toHaveLength(13);
+      expect(localDataset.faqs).toHaveLength(15);
+    }
+  );
 });
