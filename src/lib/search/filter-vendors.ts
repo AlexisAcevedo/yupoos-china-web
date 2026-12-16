@@ -98,6 +98,73 @@ function vendorHasCatalogSlug(vendor: PublicVendor, catalogSlug: string): boolea
   );
 }
 
+export type VendorSortMode = 'default' | 'name_asc' | 'price_asc' | 'price_desc';
+
+export function isVendorSortMode(value: unknown): value is VendorSortMode {
+  return (
+    value === 'default' ||
+    value === 'name_asc' ||
+    value === 'price_asc' ||
+    value === 'price_desc'
+  );
+}
+
+const SORT_PLAYER_SLUGS = new Set([
+  'player',
+  'player_adidas',
+  'player_nike',
+  'player_puma',
+]);
+
+export function getVendorSortBasePrice(vendor: PublicVendor): number | null {
+  const primaryList =
+    vendor.priceLists.find((l) => l.isPrimary) ?? vendor.priceLists[0];
+  if (!primaryList || primaryList.currency !== 'USD') return null;
+
+  let fanMin: number | null = null;
+  let playerMin: number | null = null;
+
+  for (const item of primaryList.items) {
+    if (!item.catalogSlug || item.amountMin === null) continue;
+    if (item.catalogSlug === 'fan') {
+      fanMin = fanMin === null ? item.amountMin : Math.min(fanMin, item.amountMin);
+    } else if (SORT_PLAYER_SLUGS.has(item.catalogSlug)) {
+      playerMin =
+        playerMin === null ? item.amountMin : Math.min(playerMin, item.amountMin);
+    }
+  }
+
+  return fanMin ?? playerMin;
+}
+
+export function sortVendors(
+  vendors: PublicVendor[],
+  mode: VendorSortMode
+): PublicVendor[] {
+  if (mode === 'default') return [...vendors];
+
+  const copy = [...vendors];
+  if (mode === 'name_asc') {
+    copy.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+    return copy;
+  }
+
+  copy.sort((a, b) => {
+    const priceA = getVendorSortBasePrice(a);
+    const priceB = getVendorSortBasePrice(b);
+    if (priceA === null && priceB === null) {
+      return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+    }
+    if (priceA === null) return 1;
+    if (priceB === null) return -1;
+    const diff = mode === 'price_asc' ? priceA - priceB : priceB - priceA;
+    if (diff !== 0) return diff;
+    return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+  });
+
+  return copy;
+}
+
 export function filterVendors(
   vendors: PublicVendor[],
   options: VendorFilterOptions = {}

@@ -169,6 +169,13 @@
   transition: background-color 140ms ease;
 }
 
+.card-stretched-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
 .matchday-cell::before {
   content: "";
   position: absolute;

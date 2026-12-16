@@ -11,8 +11,12 @@ import {
 } from '@/lib/dolar/currency';
 import {
   filterVendors,
+  getVendorSortBasePrice,
+  isVendorSortMode,
   normalizeSearchText,
+  sortVendors,
   type PublicVendor,
+  type VendorSortMode,
 } from '@/lib/search/filter-vendors';
 
 const db = getDb();
@@ -24,8 +28,13 @@ const initialQuery = Astro.url.searchParams.get('q') ?? '';
 const initialAr = Astro.url.searchParams.get('ar') === '1';
 const initialFree = Astro.url.searchParams.get('free') === '1';
 const initialCatalogSlug = Astro.url.searchParams.get('item') ?? '';
+const rawSort = Astro.url.searchParams.get('sort');
+const initialSort: VendorSortMode = isVendorSortMode(rawSort) ? rawSort : 'default';
 
-const visibleVendors = filterVendors(allVendors, {
+const defaultOrderMap = new Map(allVendors.map((v, idx) => [v.id, idx]));
+const orderedVendors = sortVendors(allVendors, initialSort);
+
+const visibleVendors = filterVendors(orderedVendors, {
   query: initialQuery,
   onlyArgentina: initialAr,
   onlyFreeShipping: initialFree,
@@ -124,7 +133,7 @@ const directoryJsonLd = {
       class="border border-[var(--border)] bg-[var(--surface)] p-3.5"
     >
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="md:col-span-7">
+        <div class="md:col-span-5">
           <label
             for="filter-query"
             class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
@@ -141,7 +150,7 @@ const directoryJsonLd = {
           />
         </div>
 
-        <div class="md:col-span-5">
+        <div class="md:col-span-4">
           <label
             for="filter-item"
             class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
@@ -163,6 +172,25 @@ const directoryJsonLd = {
                 ))}
               </optgroup>
             ))}
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label
+            for="filter-sort"
+            class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+          >
+            Ordenar por
+          </label>
+          <select
+            id="filter-sort"
+            name="sort"
+            class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+          >
+            <option value="default" selected={initialSort === 'default'}>Orden recomendado</option>
+            <option value="name_asc" selected={initialSort === 'name_asc'}>Nombre (A–Z)</option>
+            <option value="price_asc" selected={initialSort === 'price_asc'}>Menor precio base</option>
+            <option value="price_desc" selected={initialSort === 'price_desc'}>Mayor precio base</option>
           </select>
         </div>
       </div>
@@ -206,7 +234,7 @@ const directoryJsonLd = {
           <button
             type="button"
             id="filter-reset-btn"
-            hidden={!initialQuery && !initialAr && !initialFree && !initialCatalogSlug}
+            hidden={!initialQuery && !initialAr && !initialFree && !initialCatalogSlug && initialSort === 'default'}
             class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
           >
             Limpiar filtros ✕
@@ -224,34 +252,34 @@ const directoryJsonLd = {
     </form>
 
     <div id="vendor-grid" class="matchday-grid">
-      {allVendors.map((vendor, index) => {
+      {orderedVendors.map((vendor, index) => {
         const whatsappLink = vendor.links.find((l) => l.kind === 'whatsapp');
+        const telegramLink = vendor.links.find((l) => l.kind === 'telegram');
         const catalogCount = vendor.links.filter(
           (l) => l.kind === 'catalog' || l.kind === 'extra_catalog'
         ).length;
         const basePrices = extractVendorBasePrices(vendor);
+        const sortMinPrice = getVendorSortBasePrice(vendor);
         const isVisible = visibleVendorIds.has(vendor.id);
-        const indexLabel = String(index + 1).padStart(2, '0');
+        const defaultOrder = defaultOrderMap.get(vendor.id) ?? index;
         const vendorHref = `/vendedores/${vendor.slug}`;
 
         return (
           <article
             data-vendor-card
-            data-vendor-href={vendorHref}
+            data-default-order={defaultOrder}
+            data-vendor-name={vendor.name}
+            data-min-price={sortMinPrice ?? ''}
             data-search={buildSearchAttribute(vendor)}
             data-ar={vendor.shipsToArgentina ? '1' : '0'}
             data-free={vendor.hasFreeShipping ? '1' : '0'}
             data-catalogs={getCatalogSlugAttribute(vendor)}
             hidden={!isVisible}
             style={`animation-delay: ${Math.min(index * 35, 350)}ms;`}
-            class="matchday-cell reveal-item flex cursor-pointer flex-col justify-between p-5"
+            class="matchday-cell reveal-item flex flex-col justify-between p-5"
           >
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
-                <span class="font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
-                  #{indexLabel}
-                </span>
-
                 <div class="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider">
                   <span
                     class:list={[
@@ -281,7 +309,7 @@ const directoryJsonLd = {
                       type="button"
                       data-open-shipping-guide
                       title={vendor.specialShippingBadge}
-                      class="cursor-pointer border border-[var(--warning)] bg-[var(--warning-bg)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)] hover:opacity-90"
+                      class="relative z-[2] cursor-pointer border border-[var(--warning)] bg-[var(--warning-bg)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)] hover:opacity-90"
                     >
                       {/kg|courier/i.test(vendor.specialShippingBadge)
                         ? 'Por kg / Courier (?)'
@@ -294,7 +322,7 @@ const directoryJsonLd = {
               <h2 class="matchday-title font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
                 <a
                   href={vendorHref}
-                  class="text-[var(--text)] no-underline hover:text-[var(--accent)]"
+                  class="card-stretched-link text-[var(--text)] no-underline hover:text-[var(--accent)]"
                 >
                   {vendor.name}
                 </a>
@@ -338,29 +366,54 @@ const directoryJsonLd = {
               )}
             </div>
 
-            <div class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
-              {whatsappLink ? (
-                <a
-                  href={whatsappLink.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
-                >
-                  WhatsApp ↗
-                </a>
-              ) : (
-                <span class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  Ficha completa
-                </span>
-              )}
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
+              <div class="relative z-[2] flex flex-wrap items-center gap-1.5">
+                {whatsappLink && (
+                  <a
+                    href={whatsappLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Contactar a ${vendor.name} por WhatsApp`}
+                    class="inline-flex items-center gap-1.5 whitespace-nowrap border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] no-underline hover:opacity-90 transition-opacity"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current shrink-0">
+                      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1-.2.2-.7.8-.8.9-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.5-.1-.1-.6-1.3-.8-1.8-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1.1 2.7.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2-.1-.1-.2-.2-.5-.3Z"/>
+                    </svg>
+                    <span>WhatsApp</span>
+                  </a>
+                )}
 
-              <a
-                href={vendorHref}
-                class="matchday-cta inline-flex items-center gap-1 border border-[var(--border-strong)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] no-underline"
-              >
+                {telegramLink && (
+                  <a
+                    href={telegramLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Contactar a ${vendor.name} por Telegram`}
+                    class:list={[
+                      'inline-flex items-center gap-1.5 whitespace-nowrap border px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider no-underline transition-colors',
+                      !whatsappLink
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                        : 'border-[var(--border-strong)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
+                    ]}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current shrink-0">
+                      <path d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.9c.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8l3.2-15.1c.3-1.3-.5-1.9-1.7-1.3Z"/>
+                    </svg>
+                    <span>Telegram</span>
+                  </a>
+                )}
+
+                {!whatsappLink && !telegramLink && (
+                  <span class="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                    Ficha completa
+                  </span>
+                )}
+              </div>
+
+              <span class="matchday-cta inline-flex items-center gap-1 whitespace-nowrap border border-[var(--border-strong)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text)]">
                 <span>Precios y catálogos</span>
                 <span class="matchday-arrow inline-block" aria-hidden="true">→</span>
-              </a>
+              </span>
             </div>
           </article>
         );
@@ -398,6 +451,7 @@ const directoryJsonLd = {
     const form = document.getElementById('vendor-filter-form') as HTMLFormElement | null;
     const queryInput = document.getElementById('filter-query') as HTMLInputElement | null;
     const itemSelect = document.getElementById('filter-item') as HTMLSelectElement | null;
+    const sortSelect = document.getElementById('filter-sort') as HTMLSelectElement | null;
     const arCheckbox = document.getElementById('filter-ar') as HTMLInputElement | null;
     const freeCheckbox = document.getElementById('filter-free') as HTMLInputElement | null;
     const resetBtn = document.getElementById('filter-reset-btn') as HTMLButtonElement | null;
@@ -420,11 +474,63 @@ const directoryJsonLd = {
         .trim();
     }
 
+    function syncUrlWithFilters() {
+      const params = new URLSearchParams();
+      const q = queryInput?.value.trim() ?? '';
+      const item = itemSelect?.value ?? '';
+      const sort = sortSelect?.value ?? 'default';
+      const ar = Boolean(arCheckbox?.checked);
+      const free = Boolean(freeCheckbox?.checked);
+
+      if (q) params.set('q', q);
+      if (item) params.set('item', item);
+      if (ar) params.set('ar', '1');
+      if (free) params.set('free', '1');
+      if (sort && sort !== 'default') params.set('sort', sort);
+
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, '', nextUrl);
+    }
+
+    function applySort() {
+      if (!grid) return;
+      const mode = sortSelect?.value ?? 'default';
+      const sorted = [...cards].sort((a, b) => {
+        if (mode === 'default') {
+          return Number(a.dataset.defaultOrder ?? 0) - Number(b.dataset.defaultOrder ?? 0);
+        }
+        const nameA = a.dataset.vendorName ?? '';
+        const nameB = b.dataset.vendorName ?? '';
+        if (mode === 'name_asc') {
+          return nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+        }
+        const rawA = a.dataset.minPrice ?? '';
+        const rawB = b.dataset.minPrice ?? '';
+        const priceA = rawA !== '' ? Number(rawA) : null;
+        const priceB = rawB !== '' ? Number(rawB) : null;
+        if (priceA === null && priceB === null) {
+          return nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+        }
+        if (priceA === null) return 1;
+        if (priceB === null) return -1;
+        const diff = mode === 'price_asc' ? priceA - priceB : priceB - priceA;
+        return diff !== 0 ? diff : nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+      });
+
+      const frag = document.createDocumentFragment();
+      for (const card of sorted) {
+        frag.appendChild(card);
+      }
+      grid.appendChild(frag);
+    }
+
     function applyClientFilters() {
       const rawQuery = queryInput?.value ?? '';
       const normalizedQuery = normalizeClientText(rawQuery);
       const terms = normalizedQuery ? normalizedQuery.split(' ').filter(Boolean) : [];
       const selectedSlug = itemSelect?.value ?? '';
+      const sortMode = sortSelect?.value ?? 'default';
       const onlyAr = Boolean(arCheckbox?.checked);
       const onlyFree = Boolean(freeCheckbox?.checked);
 
@@ -466,48 +572,37 @@ const directoryJsonLd = {
         emptyEl.hidden = shown > 0;
       }
       if (resetBtn) {
-        resetBtn.hidden = !rawQuery && !onlyAr && !onlyFree && !selectedSlug;
+        resetBtn.hidden =
+          !rawQuery && !onlyAr && !onlyFree && !selectedSlug && sortMode === 'default';
       }
+      syncUrlWithFilters();
     }
 
     function resetFilters() {
       if (queryInput) queryInput.value = '';
       if (itemSelect) itemSelect.value = '';
+      if (sortSelect) sortSelect.value = 'default';
       if (arCheckbox) arCheckbox.checked = false;
       if (freeCheckbox) freeCheckbox.checked = false;
+      applySort();
       applyClientFilters();
     }
 
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
+      applySort();
       applyClientFilters();
     });
     queryInput?.addEventListener('input', applyClientFilters);
     itemSelect?.addEventListener('change', applyClientFilters);
+    sortSelect?.addEventListener('change', () => {
+      applySort();
+      applyClientFilters();
+    });
     arCheckbox?.addEventListener('change', applyClientFilters);
     freeCheckbox?.addEventListener('change', applyClientFilters);
     resetBtn?.addEventListener('click', resetFilters);
     emptyResetBtn?.addEventListener('click', resetFilters);
-
-    // Card-surface navigation without nested links
-    grid?.addEventListener('click', (event) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest('a, button, input, select, textarea, label')) return;
-
-      const selectedText = window.getSelection()?.toString();
-      if (selectedText && selectedText.length > 0) return;
-
-      const card = target.closest<HTMLElement>('[data-vendor-card]');
-      const href = card?.dataset.vendorHref;
-      if (!href) return;
-
-      if (event.metaKey || event.ctrlKey) {
-        window.open(href, '_blank', 'noopener,noreferrer');
-      } else {
-        window.location.href = href;
-      }
-    });
 
     // Dynamic currency conversion on card base prices
     function updateCardPrices(mode: CurrencyMode, rates: Record<string, number>) {
