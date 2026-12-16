@@ -1,49 +1,49 @@
-# Architecture Guide: Yupoos China
+# Guía de Arquitectura: Yupoos China
 
-Yupoos China is an SSR-first Astro 7.5 application running on Cloudflare Workers and Cloudflare D1, built to publish the authorized vendor directory, standardized price tables, and shipping guides for our Telegram group.
+Yupoos China es una aplicación Astro 7.5 con renderizado en servidor (SSR) ejecutada sobre Cloudflare Workers y Cloudflare D1, diseñada para publicar el directorio de vendedores autorizados, las tablas estandarizadas de precios y las guías de envío de nuestro grupo de Telegram.
 
-## Request flow
+## Flujo de solicitudes
 
 ```text
-Browser ──▶ src/middleware.ts (Security headers + CSP + /admin Access JWT check)
-               ├── Public SSR routes (/, /vendedores/[slug], /rastreo, /dudas)
-               │     └── src/db/queries.ts ──▶ Cloudflare D1 (Drizzle ORM)
-               ├── /api/dolar
-               │     └── Edge Cache ──▶ src/lib/dolar/rates.ts (DolarAPI, CriptoYa, Saldo.com.ar)
-               └── /admin* & /api/admin/*
-                     └── src/lib/security/access-auth.ts ──▶ src/db/admin-queries.ts ──▶ D1
+Navegador ──▶ src/middleware.ts (Cabeceras de seguridad + CSP + verificación JWT Access en /admin)
+                 ├── Rutas públicas SSR (/, /vendedores/[slug], /rastreo, /dudas)
+                 │     └── src/db/queries.ts ──▶ Cloudflare D1 (Drizzle ORM)
+                 ├── /api/dolar
+                 │     └── Caché en el borde ──▶ src/lib/dolar/rates.ts (DolarAPI, CriptoYa, Saldo.com.ar)
+                 └── /admin* y /api/admin/*
+                       └── src/lib/security/access-auth.ts ──▶ src/db/admin-queries.ts ──▶ D1
 ```
 
-Public pages emit edge-friendly cache headers via `applyPublicPageCacheHeaders` in `src/lib/cache/public-cache.ts`, while `/admin` and `/api/admin/*` responses enforce `Cache-Control: no-store, private` and `X-Robots-Tag: noindex, nofollow`.
+Las páginas públicas emiten cabeceras aptas para caché en el borde mediante `applyPublicPageCacheHeaders` en `src/lib/cache/public-cache.ts`, mientras que todas las respuestas bajo `/admin` y `/api/admin/*` fuerzan `Cache-Control: no-store, private` y `X-Robots-Tag: noindex, nofollow`.
 
-## Data model (`src/db/schema.ts`)
+## Modelo de datos (`src/db/schema.ts`)
 
-| Table | Purpose | Key columns & relations |
+| Tabla | Propósito | Columnas y relaciones principales |
 |---|---|---|
-| `product_catalog` | Canonical product types for unified search | `slug`, `name`, `category` (`jerseys`, `shorts`, `kits`, `outerwear`, `other_sports`, `extras`), `aliases` (JSON), `sort_order` |
-| `vendors` | Directory sellers | `slug`, `name`, `is_active`, `ships_to_argentina`, `has_free_shipping`, `special_shipping_badge`, `special_shipping_details`, `notes`, `sort_order`, `updated_at` |
-| `vendor_links` | Contact channels and Yupoo catalogs | `vendor_id` FK, `kind` (`whatsapp`, `telegram`, `catalog`, `extra_catalog`), `label`, `url`, `access_password`, `sort_order` |
-| `vendor_price_lists` | Regional or global price sheets | `vendor_id` FK, `region_code` (`global`, `ar`, `latam`, `es`, `eu_us`, `co_pe`), `title`, `currency`, `is_primary`, `shipping_summary` (JSON), `notes` |
-| `vendor_prices` | Individual price rows per sheet | `price_list_id` FK, `catalog_item_id` FK (nullable), `custom_label`, `value_type` (`fixed`, `range`, `surcharge`, `consult`), `amount_min`, `amount_max`, `display_price` |
-| `faqs` | Published buyer reference answers | `question`, `answer`, `category`, `sort_order`, `is_published` |
+| `product_catalog` | Productos canónicos para unificar búsquedas y filtros | `slug`, `name`, `category` (`jerseys`, `shorts`, `kits`, `outerwear`, `other_sports`, `extras`), `aliases` (JSON), `sort_order` |
+| `vendors` | Vendedores del directorio | `slug`, `name`, `is_active`, `ships_to_argentina`, `has_free_shipping`, `special_shipping_badge`, `special_shipping_details`, `notes`, `sort_order`, `updated_at` |
+| `vendor_links` | Canales de contacto y catálogos Yupoo | FK `vendor_id`, `kind` (`whatsapp`, `telegram`, `catalog`, `extra_catalog`), `label`, `url`, `access_password`, `sort_order` |
+| `vendor_price_lists` | Listas de precios regionales o globales | FK `vendor_id`, `region_code` (`global`, `ar`, `latam`, `es`, `eu_us`, `co_pe`), `title`, `currency`, `is_primary`, `shipping_summary` (JSON), `notes` |
+| `vendor_prices` | Filas individuales de precios por lista | FK `price_list_id`, FK `catalog_item_id` (opcional), `custom_label`, `value_type` (`fixed`, `range`, `surcharge`, `consult`), `amount_min`, `amount_max`, `display_price` |
+| `faqs` | Respuestas publicadas en la sección de dudas | `question`, `answer`, `category`, `sort_order`, `is_published` |
 
-## Directory search, sorting, and currency engine
+## Búsqueda, ordenamiento y motor de conversión
 
-- **Search & sorting (`src/lib/search/filter-vendors.ts`):** Normalizes Spanish diacritics via `normalizeSearchText`, tokenizes vendor names, notes, shipping terms, catalog names, and aliases, and supports `VendorSortMode` (`default`, `name_asc`, `price_asc`, `price_desc`). Client-side filtering in `src/pages/index.astro` mirrors server filtering and syncs `q`, `item`, `ar`, `free`, and `sort` to the URL using `history.replaceState`.
-- **Exchange rates (`src/lib/dolar/rates.ts`, `src/pages/api/dolar.ts`):** Fetches `oficial`, `cripto` (`ARQ (Ex DolarApp)`), and `paypal` (`Saldo.com.ar` with net adjustment `calculatePaypalNetAdjustment()`) in parallel using `Promise.allSettled` and a 6-second timeout. Responses are cached in Cloudflare's default cache unless `x-refresh: 1` is sent.
-- **Unified price formatting (`src/lib/dolar/currency.ts`):** Both SSR (`index.astro`, `[slug].astro`) and client currency switches (`DollarWidget.astro`, `[slug].astro`) share `formatBasePrice` and `convertPriceRowDisplay`. USD prices render consistently as `<amount> USD` (e.g., `7 USD`, `10–12 USD`, `+1 USD`) and convert to whole ARS (`$12.221 ARS`) using `localStorage` (`preferred-currency`) and cross-tab `storage` events, displaying an explicit fallback warning when `/api/dolar` is unavailable.
+- **Búsqueda y ordenamiento (`src/lib/search/filter-vendors.ts`):** Normaliza acentos y diacríticos mediante `normalizeSearchText`, tokeniza nombres, notas, condiciones de envío, productos del catálogo y alias, y soporta `VendorSortMode` (`default`, `name_asc`, `price_asc`, `price_desc`). El filtrado en cliente dentro de `src/pages/index.astro` replica la lógica del servidor y sincroniza los parámetros `q`, `item`, `ar`, `free` y `sort` en la URL con `history.replaceState`.
+- **Cotizaciones del dólar (`src/lib/dolar/rates.ts`, `src/pages/api/dolar.ts`):** Consulta en paralelo `oficial`, `cripto` (`ARQ (Ex DolarApp)`) y `paypal` (`Saldo.com.ar` con ajuste neto `calculatePaypalNetAdjustment()`) usando `Promise.allSettled` y un tiempo límite de 6 segundos. Las respuestas se almacenan en la caché predeterminada de Cloudflare salvo que la solicitud incluya `x-refresh: 1`.
+- **Formato unificado de precios (`src/lib/dolar/currency.ts`):** Tanto el renderizado SSR (`index.astro`, `[slug].astro`) como los selectores de moneda en cliente (`DollarWidget.astro`, `[slug].astro`) comparten `formatBasePrice` y `convertPriceRowDisplay`. Los importes en USD se muestran de forma uniforme como `<monto> USD` (por ejemplo, `7 USD`, `10–12 USD`, `+1 USD`) y se convierten a pesos argentinos enteros (`$12.221 ARS`) con persistencia en `localStorage` (`preferred-currency`) y sincronización entre pestañas mediante eventos `storage`, mostrando un aviso explícito si `/api/dolar` no está disponible.
 
-## Security and authentication
+## Seguridad y autenticación
 
-| Layer | File | Behavior |
+| Capa | Archivo | Comportamiento |
 |---|---|---|
-| HTTP headers & CSP | `src/lib/security/headers.ts` | Sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and strict CSP (`frame-ancestors 'none'`, `object-src 'none'`). `https://www.17track.net` and `https://t.17track.net` are allowlisted only on `/rastreo`. |
-| Admin JWT guard | `src/lib/security/access-auth.ts` | Validates `Cf-Access-Jwt-Assertion` (or `CF_Authorization` cookie) against `${CF_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs` pinned to `RS256`, matching `AUD` and `ADMIN_ALLOWED_EMAIL`. |
-| Local dev bypass | `cloudflare.config.ts` | `ADMIN_DEV_BYPASS` is permitted only when `mode === 'development'`, `cf-ray` is absent, and host is `localhost` / `127.0.0.1`. Production builds hardcode `'false'`. |
-| Link sanitization | `src/lib/security/url.ts` | Upgrades known catalog HTTP URLs to HTTPS during seed transformation and validates admin URL inputs via `src/lib/validation/admin-schemas.ts`. |
+| Cabeceras HTTP y CSP | `src/lib/security/headers.ts` | Configura `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` y una CSP estricta (`frame-ancestors 'none'`, `object-src 'none'`). Los orígenes `https://www.17track.net` y `https://t.17track.net` se habilitan únicamente en `/rastreo`. |
+| Guardia JWT de administración | `src/lib/security/access-auth.ts` | Valida el encabezado `Cf-Access-Jwt-Assertion` (o la cookie `CF_Authorization`) contra `${CF_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs` fijando el algoritmo `RS256` y verificando coincidencia exacta con `AUD` y `ADMIN_ALLOWED_EMAIL`. |
+| Bypass solo en desarrollo local | `cloudflare.config.ts` | `ADMIN_DEV_BYPASS` solo se permite cuando `mode === 'development'`, no existe `cf-ray` y el host es `localhost` o `127.0.0.1`. En compilaciones de producción se fija de forma inmutable en `'false'`. |
+| Saneamiento de enlaces | `src/lib/security/url.ts` | Actualiza enlaces HTTP conocidos de catálogos a HTTPS durante la generación de semillas y valida las URL ingresadas en el panel mediante `src/lib/validation/admin-schemas.ts`. |
 
-## Design system and accessibility
+## Sistema de diseño y accesibilidad
 
-- **Matchday 90 tokens (`src/styles/global.css`):** Crisp `0px` square geometry, pitch-grid banners, CSS `light-dark()` color tokens backed by `@supports not (color: light-dark(...))` fallbacks, and `--danger-contrast` for readable alert actions in both themes.
-- **Typography & asset budget (`src/layouts/BaseLayout.astro`):** Imports only `latin` subsets of Barlow Condensed (800), Plus Jakarta Sans (400/600/700), and IBM Plex Mono (400/600), preloading the primary display and body `.woff2` files and generating a static `og-image.png` + `favicon.svg`.
-- **Interactive patterns:** Uses native `<dialog closedby="any">` (`ShippingGuideDialog.astro`, `EricSpecialOrdersDialog.astro`) with pointer light-dismiss fallbacks, CSS `.card-stretched-link` for native middle-click/Ctrl-click navigation, a skip link to `#main-content`, `aria-pressed` theme toggle synchronization, and `@media (pointer: coarse)` `44px` minimum touch targets.
+- **Tokens *Matchday 90* (`src/styles/global.css`):** Geometría recta de `0px`, encabezados con grilla de cancha, variables de color `light-dark()` con respaldo `@supports not (color: light-dark(...))` para navegadores anteriores, y token `--danger-contrast` para asegurar contraste legible en acciones destructivas en modo oscuro y claro.
+- **Tipografía y presupuesto de recursos (`src/layouts/BaseLayout.astro`):** Importa únicamente el subconjunto `latin` de Barlow Condensed (800), Plus Jakarta Sans (400/600/700) e IBM Plex Mono (400/600), precargando los archivos `.woff2` principales de display y cuerpo junto con `public/favicon.svg` y `public/og-image.png`.
+- **Patrones interactivos y accesibilidad:** Emplea elementos nativos `<dialog closedby="any">` (`ShippingGuideDialog.astro`, `EricSpecialOrdersDialog.astro`) con respaldo de cierre por clic externo, el patrón CSS `.card-stretched-link` para habilitar apertura nativa en pestaña nueva con clic central o `Ctrl`/`Cmd`+clic, enlace de salto a `#main-content`, sincronización de `aria-pressed` y `aria-label` en el selector de tema, y áreas táctiles mínimas de `44px` bajo `@media (pointer: coarse)`.
