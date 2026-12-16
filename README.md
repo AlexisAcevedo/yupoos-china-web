@@ -1,83 +1,98 @@
-# Camisetas Directory (Astro + Cloudflare Workers + D1)
+# Yupoos China
 
-Minimalist directory of verified sportswear/football jersey sellers, catalogs, standardized/regional price tables, special shipping notes, ARS dollar exchange widget, lazy 17TRACK tracking, FAQs, and a single-admin dashboard protected by Cloudflare Zero Trust Access.
+**Yupoos China** is an informational web directory created to showcase the **authorized sportswear and football jersey vendors from our Telegram group**. It gives group members one reliable place to browse Yupoo catalogs, compare standardized USD/ARS price tables, check shipping methods (EMS, Golden Box courier, free shipping thresholds), track packages, and review FAQs without intermediaries or direct sales.
 
-## Stack
+> [!NOTE]
+> This site is strictly informational—it does not process payments or intermediate purchases between buyers and vendors.
 
-- **Framework:** Astro 7.5 (`@astrojs/cloudflare` v15, Workers SSR)
-- **Database:** Cloudflare D1 (SQLite) + Drizzle ORM + Zod
-- **Styling:** Tailwind CSS v4 + CSS `light-dark()` native color-scheme tokens (`0px` borders, light/dark themes)
-- **Auth (Admin):** Cloudflare Zero Trust Access + `jose` RS256 JWKS verification (no user registration)
-- **Testing:** Vitest + `@astrojs/check`
+## Quick start
 
-## Local Development Setup
-
-1. Install dependencies:
+1. **Install dependencies:**
    ```sh
    npm install
    ```
 
-2. Create `.dev.vars` from `.dev.vars.example` (only needed to access `/admin` locally):
+2. **Configure local environment (only needed for `/admin`):**
    ```sh
    cp .dev.vars.example .dev.vars
    ```
-   Keep `ADMIN_DEV_BYPASS=true` only in `.dev.vars` (never commit `.dev.vars`; production builds hard-disable dev bypass in `cloudflare.config.ts`).
+   Keep `ADMIN_DEV_BYPASS=true` only inside `.dev.vars` (never commit `.dev.vars`; production builds hard-disable dev bypass in [cloudflare.config.ts](cloudflare.config.ts)).
 
-3. Apply local D1 migrations and seed data (13 sellers excluding Ming + 15 FAQs):
+3. **Apply local D1 migrations and seed data:**
    ```sh
    npm run db:migrate:local
    npm run db:seed:local
    ```
 
-4. Start the local dev server:
+4. **Start the local development server:**
    ```sh
    npm run dev
    ```
 
+## Routes and features
+
+| Route | Purpose | Key capabilities |
+|---|---|---|
+| `/` | Authorized vendor directory | Live ARS/USD currency switcher, search, standard product & shipping filters, URL-synced sorting (`Nombre`, `Menor precio`, `Mayor precio`), stretched-link vendor cards, WhatsApp/Telegram CTAs, shipping guide modal |
+| `/vendedores/[slug]` | Vendor price & contact sheet | Contact buttons + Yupoo catalogs (with copyable access passwords), primary & regional price tables (`7 USD` / live ARS conversion), shipping summary, last-updated date, Eric special-orders tutorial dialog, 404 recovery suggestions |
+| `/rastreo` | Package tracking | On-demand 17TRACK embed (strictly scoped CSP) + direct links to Correo Argentino OIDN and ePago |
+| `/dudas` | Frequently asked questions | Category filter chips (`Envíos y Aduana`, `Productos y Talles`, `Pagos`, `General`, `Legal`) and instant keyword search |
+| `/api/dolar` | ARS exchange-rate proxy | Fetches `Oficial` (DolarAPI), `ARQ / Ex DolarApp` (CriptoYa), and net `PayPal` (Saldo.com.ar) with 6s timeouts and edge cache |
+| `/admin*` | Single-admin dashboard | Protected by Cloudflare Zero Trust Access; drag-and-drop/keyboard vendor reordering (`PATCH /api/admin/vendors`), vendor/link/price/catalog/FAQ CRUD |
+
+## Stack and architecture
+
+- **Framework:** Astro 7.5 (`output: 'server'`, `@astrojs/cloudflare` v15 Workers SSR)
+- **Database:** Cloudflare D1 (SQLite) + Drizzle ORM + Zod validation
+- **Styling:** Tailwind CSS v4 + Matchday 90 design tokens (`light-dark()` with `@supports` fallback, latin-only `@fontsource` preloads)
+- **Auth (Admin):** Cloudflare Zero Trust Access + `jose` RS256 JWKS verification
+- **Testing:** Vitest + `@astrojs/check`
+
+See [docs/architecture.md](docs/architecture.md) for the database schema, currency engine, CSP/security model, and design-system details.
+
 ## Scripts
 
-- `npm run dev` — Start Astro dev server with local Cloudflare Workers/D1 simulation
-- `npm run build` — Build production bundle for Cloudflare Workers
-- `npm run preview` — Run Cloudflare CLI local Worker preview (`cf dev`)
-- `npm test` — Run Vitest unit test suite
-- `npm run check` — Run `astro check` TypeScript/Astro diagnostics
-- `npm run db:generate` — Generate Drizzle SQL migrations into `migrations/`
-- `npm run db:seed:gen` — Regenerate idempotent `drizzle/seed.sql` from `reference/`
-- `npm run db:migrate:local` — Apply SQL migrations to local simulated D1
-- `npm run db:seed:local` — Apply `drizzle/seed.sql` to local simulated D1
+| Command | Action |
+|---|---|
+| `npm run dev` | Start Astro dev server with local Cloudflare Workers/D1 simulation |
+| `npm run build` | Build production Worker bundle into `.cloudflare/` / `dist/` |
+| `npm run preview` | Run Cloudflare CLI local Worker preview (`cf dev`) |
+| `npm test` | Run Vitest unit test suite |
+| `npm run check` | Run `astro check` TypeScript and Astro diagnostics |
+| `npm run db:generate` | Generate Drizzle SQL migrations into `migrations/` |
+| `npm run db:seed:gen` | Regenerate `drizzle/seed.sql` from local `reference/` JSON (if present) |
+| `npm run db:migrate:local` | Apply SQL migrations to local simulated D1 |
+| `npm run db:seed:local` | Apply `drizzle/seed.sql` to local simulated D1 |
 
-## Production Deployment (Cloudflare Workers + D1)
+## Production deployment (Cloudflare Workers + D1)
 
-1. Authenticate with Cloudflare CLI:
+1. Authenticate with Cloudflare CLI and create the D1 database:
    ```sh
    npx cf auth login
-   ```
-
-2. Create the remote D1 database and note the returned `uuid`:
-   ```sh
    npx cf d1 create --name yupoo-tg-web-db
    ```
-
-3. Set `CF_D1_DATABASE_ID` in your build/deploy environment to that `uuid`, then apply remote migrations:
+2. Set `CF_D1_DATABASE_ID` in your build/deploy environment to the returned UUID and apply remote migrations:
    ```sh
    npx cf d1 migrations apply <D1_DATABASE_ID> --dir ./migrations
    ```
-
-4. Optionally apply the initial seed to remote D1 (batches of `INSERT OR IGNORE` from `drizzle/seed.sql`), then build and deploy:
+3. Optionally seed remote D1 from `drizzle/seed.sql`, then build and deploy:
    ```sh
    npm run build
    npx cf deploy
    ```
 
-## Protecting `/admin` Without User Registration (Cloudflare Zero Trust Access)
+## Protecting `/admin` with Cloudflare Zero Trust Access
 
-1. In the **Cloudflare Zero Trust** dashboard, go to **Access > Applications > Add an application > Self-hosted**.
-2. Protect paths on your domain:
-   - `/admin` and `/admin/*`
-   - `/api/admin/*`
-3. Create an **Allow** policy restricted solely to your personal email address (OTP via email or Google/GitHub login).
-4. Set the Worker runtime variables/secrets for JWT verification (never commit real values):
-   - `CF_ACCESS_TEAM_DOMAIN` (e.g. `https://<team>.cloudflareaccess.com`)
-   - `CF_ACCESS_AUD` (Application Audience Tag from Zero Trust)
+1. In **Cloudflare Zero Trust > Access > Applications > Add an application > Self-hosted**, protect `/admin`, `/admin/*`, and `/api/admin/*`.
+2. Create an **Allow** policy restricted solely to your authorized admin email address.
+3. Configure the Worker runtime secrets (never commit real values):
+   - `CF_ACCESS_TEAM_DOMAIN` (e.g., `https://<team>.cloudflareaccess.com`)
+   - `CF_ACCESS_AUD` (Application Audience Tag)
    - `ADMIN_ALLOWED_EMAIL` (exact authorized admin email)
-   - Upload single secrets via `npx wrangler secret put <NAME> --name yupoo-tg-web` or configure them in `cloudflare.config.ts` / Cloudflare Dashboard.
+   - Upload secrets via `npx wrangler secret put <NAME> --name yupoo-tg-web` or configure them in the Cloudflare Dashboard.
+
+## Verification checklist
+
+- [ ] `npm test` passes all unit suites
+- [ ] `npm run check` reports `0 errors`, `0 warnings`, `0 hints`
+- [ ] `npm run build` completes cleanly for `@astrojs/cloudflare`
