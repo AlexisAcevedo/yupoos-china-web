@@ -78,11 +78,18 @@ const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
     )}
   </head>
   <body>
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:border focus:border-[var(--border-strong)] focus:bg-[var(--accent)] focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:uppercase focus:text-[var(--accent-contrast)]"
+    >
+      Saltar al contenido principal
+    </a>
+
     <header class="top-bar border-b border-[var(--border-strong)]">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4 sm:py-3">
         <a
           href="/"
-          class="flex items-center gap-2.5 text-[var(--text)] no-underline hover:text-[var(--accent)]"
+          class="flex shrink-0 items-center gap-2 whitespace-nowrap text-[var(--text)] no-underline hover:text-[var(--accent)]"
         >
           <span
             class="inline-block h-2.5 w-2.5 bg-[var(--accent)]"
@@ -93,12 +100,12 @@ const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
           </span>
         </a>
 
-        <nav aria-label="Navegación principal" class="flex items-center gap-4 text-xs sm:gap-5">
+        <nav aria-label="Navegación principal" class="flex items-center gap-3 text-xs sm:gap-5">
           <a
             href="/"
             aria-current={currentPath === '/' ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
+              'py-1.5 whitespace-nowrap no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath === '/'
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -110,7 +117,7 @@ const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
             href="/rastreo"
             aria-current={currentPath.startsWith('/rastreo') ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
+              'py-1.5 whitespace-nowrap no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath.startsWith('/rastreo')
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -122,7 +129,7 @@ const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
             href="/dudas"
             aria-current={currentPath.startsWith('/dudas') ? 'page' : undefined}
             class:list={[
-              'py-1 no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
+              'py-1.5 whitespace-nowrap no-underline border-b-2 font-mono uppercase tracking-wider transition-colors',
               currentPath.startsWith('/dudas')
                 ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
@@ -135,22 +142,33 @@ const ogImageUrl = new URL('/og-image.png', siteOrigin).toString();
             type="button"
             id="theme-toggle-btn"
             aria-pressed="false"
-            class="theme-toggle cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
+            class="theme-toggle inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors sm:px-2.5"
             aria-label="Cambiar tema claro u oscuro"
           >
-            <span data-theme-label="dark">Oscuro</span>
-            <span data-theme-label="light">Claro</span>
+            <span data-theme-label="dark" class="inline-flex items-center gap-1.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 fill-none stroke-current stroke-2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+              </svg>
+              <span class="hidden sm:inline">Oscuro</span>
+            </span>
+            <span data-theme-label="light" class="inline-flex items-center gap-1.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 fill-none stroke-current stroke-2">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <span class="hidden sm:inline">Claro</span>
+            </span>
           </button>
         </nav>
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+    <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
       <slot />
     </main>
 
     <footer class="border-t border-[var(--border)] bg-[var(--surface)]">
-      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 font-mono text-[11px] uppercase tracking-wide text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 font-mono text-xs uppercase tracking-wide text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
         <p class="m-0">
           Directorio informativo de referencia · Verifique precios y envíos con cada vendedor.
         </p>

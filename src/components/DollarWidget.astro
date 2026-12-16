@@ -9,12 +9,12 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2">
     <div class="flex items-center gap-2.5">
       <span class="h-2 w-2 bg-[var(--accent)]" aria-hidden="true"></span>
-      <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-[var(--text)]">
+      <span class="font-mono text-xs font-bold tracking-widest uppercase text-[var(--text)]">
         Cotización del dólar (ARS)
       </span>
       <span
         id="dolar-updated-at"
-        class="tabular-nums text-[11px] text-[var(--text-muted)]"
+        class="tabular-nums text-xs text-[var(--text-muted)]"
       >
         Cargando...
       </span>
@@ -23,14 +23,14 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
     <button
       type="button"
       id="dolar-refresh-btn"
-      class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
+      class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
     >
       Actualizar
     </button>
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2">
-    <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+    <span class="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
       Ver precios en:
     </span>
 
@@ -45,7 +45,7 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
           data-currency-mode={opt.mode}
           aria-pressed={opt.mode === 'usd' ? 'true' : 'false'}
           class:list={[
-            'cursor-pointer border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors',
+            'cursor-pointer border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors',
             opt.mode === 'usd'
               ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
               : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--border-strong)]',
@@ -68,20 +68,20 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
       class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
     >
       <div class="flex items-center justify-between gap-2">
-        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
           Oficial
         </span>
         <span
           data-active-tag
           hidden
-          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+          class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]"
         >
           Activa
         </span>
       </div>
       <div class="mt-1 flex items-baseline justify-between gap-3">
         <div>
-          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span class="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             Venta
           </span>
           <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
@@ -102,20 +102,20 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
       class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
     >
       <div class="flex items-center justify-between gap-2">
-        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
           ARQ (Ex DolarApp)
         </span>
         <span
           data-active-tag
           hidden
-          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+          class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]"
         >
           Activa
         </span>
       </div>
       <div class="mt-1 flex items-baseline justify-between gap-3">
         <div>
-          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span class="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             Venta
           </span>
           <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
@@ -136,20 +136,20 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
       class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
     >
       <div class="flex items-center justify-between gap-2">
-        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+        <span class="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--text-muted)]">
           PayPal neto (Saldo)
         </span>
         <span
           data-active-tag
           hidden
-          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+          class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]"
         >
           Activa
         </span>
       </div>
       <div class="mt-1 flex items-baseline justify-between gap-3">
         <div>
-          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <span class="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             Venta
           </span>
           <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
@@ -215,9 +215,9 @@ import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
   );
 
   const ACTIVE_PILL_CLASS =
-    'cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-contrast)] transition-colors';
+    'cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] transition-colors';
   const INACTIVE_PILL_CLASS =
-    'cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] hover:border-[var(--border-strong)] transition-colors';
+    'cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text)] hover:border-[var(--border-strong)] transition-colors';
   const ACTIVE_CARD_CLASS =
     'w-full cursor-pointer bg-[var(--surface-alt)] px-4 py-3 text-left shadow-[inset_0_3px_0_0_var(--accent)] transition-colors';
   const INACTIVE_CARD_CLASS =
