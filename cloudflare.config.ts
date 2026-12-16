@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     worker: {
-      name: 'yupoo-tg-web',
+      name: 'catalogo',
       compatibilityDate: '2026-12-15',
       compatibilityFlags: ['nodejs_compat'],
       entrypoint: '@astrojs/cloudflare/entrypoints/server',

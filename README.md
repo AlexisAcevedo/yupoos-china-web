@@ -89,7 +89,7 @@ Consulte [docs/architecture.md](docs/architecture.md) para ver el detalle del es
    - `CF_ACCESS_TEAM_DOMAIN` (por ejemplo, `https://<team>.cloudflareaccess.com`)
    - `CF_ACCESS_AUD` (*Application Audience Tag* de Zero Trust)
    - `ADMIN_ALLOWED_EMAIL` (correo electrónico exacto del administrador autorizado)
-   - Cargue los secretos con `npx wrangler secret put <NOMBRE> --name yupoo-tg-web` o desde el panel de Cloudflare.
+   - Cargue los secretos con `npx wrangler secret put <NOMBRE> --name catalogo` o desde el panel de Cloudflare.
 
 ## Lista de verificación
 
