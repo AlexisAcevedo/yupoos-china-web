@@ -147,6 +147,7 @@ export async function getPublicDirectoryData(db: AppDatabase): Promise<{
     specialShippingBadge: vendor.specialShippingBadge,
     specialShippingDetails: vendor.specialShippingDetails,
     notes: vendor.notes,
+    updatedAt: vendor.updatedAt,
     links: linksByVendor.get(vendor.id) ?? [],
     priceLists: listsByVendor.get(vendor.id) ?? [],
   }));

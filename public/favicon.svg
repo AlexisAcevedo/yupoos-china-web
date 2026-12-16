@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" fill="#080c0a"/>
+  <rect x="0" y="0" width="64" height="6" fill="#22c55e"/>
+  <rect x="6" y="14" width="6" height="6" fill="#22c55e"/>
+  <text x="32" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" fill="#edf3ee" letter-spacing="-1">YC</text>
+</svg>
