@@ -3,6 +3,7 @@ import { getDb } from '@/db/client';
 import { getVendorBySlug } from '@/db/queries';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
+import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
 
 const slug = Astro.params.slug ?? '';
 const vendor = await getVendorBySlug(getDb(), slug);
@@ -23,7 +24,7 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
 ---
 
 <BaseLayout
-  title={vendor ? `${vendor.name} · Precios y Catálogos` : 'Vendedor no encontrado'}
+  title={vendor ? `${vendor.name} · Precios y Catálogos · Yupoos China` : 'Vendedor no encontrado · Yupoos China'}
 >
   <div class="mb-4">
     <a
@@ -177,13 +178,43 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
 
       {primaryList && (
         <section aria-labelledby="primary-prices-heading" class="space-y-3">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 id="primary-prices-heading" class="font-display m-0 text-2xl font-extrabold uppercase tracking-tight text-[var(--text)]">
               {primaryList.title}
             </h2>
-            <span class="font-mono text-xs font-semibold uppercase tracking-wider tabular-nums text-[var(--text-muted)]">
-              Moneda: {primaryList.currency}
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                id="detail-currency-label"
+                data-base-currency={primaryList.currency}
+                class="font-mono text-xs font-semibold uppercase tracking-wider tabular-nums text-[var(--text-muted)]"
+              >
+                Moneda: {primaryList.currency}
+              </span>
+
+              {primaryList.currency === 'USD' && (
+                <div
+                  class="flex flex-wrap items-center gap-1"
+                  role="group"
+                  aria-label="Convertir precios de tabla"
+                >
+                  {CURRENCY_OPTIONS.map((opt) => (
+                    <button
+                      type="button"
+                      data-detail-currency-mode={opt.mode}
+                      aria-pressed={opt.mode === 'usd' ? 'true' : 'false'}
+                      class:list={[
+                        'cursor-pointer border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors',
+                        opt.mode === 'usd'
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                          : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--border-strong)]',
+                      ]}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
@@ -207,7 +238,17 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
                   {primaryList.items.map((item) => (
                     <tr>
                       <th scope="row">{item.customLabel ?? item.catalogName}</th>
-                      <td class="tabular-nums font-semibold">{item.displayPrice}</td>
+                      <td
+                        data-detail-price
+                        data-currency={primaryList.currency}
+                        data-value-type={item.valueType}
+                        data-amount-min={item.amountMin ?? ''}
+                        data-amount-max={item.amountMax ?? ''}
+                        data-display-price={item.displayPrice}
+                        class="tabular-nums font-semibold"
+                      >
+                        {item.displayPrice}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -264,7 +305,17 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
                         {list.items.map((item) => (
                           <tr>
                             <th scope="row">{item.customLabel ?? item.catalogName}</th>
-                            <td class="tabular-nums font-semibold">{item.displayPrice}</td>
+                            <td
+                              data-detail-price
+                              data-currency={list.currency}
+                              data-value-type={item.valueType}
+                              data-amount-min={item.amountMin ?? ''}
+                              data-amount-max={item.amountMax ?? ''}
+                              data-display-price={item.displayPrice}
+                              class="tabular-nums font-semibold"
+                            >
+                              {item.displayPrice}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -288,6 +339,14 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
   )}
 
   <script>
+    import {
+      convertPriceRowDisplay,
+      CURRENCY_STORAGE_KEY,
+      isCurrencyMode,
+      type CurrencyMode,
+    } from '@/lib/dolar/currency';
+    import type { PriceValueType } from '@/lib/search/filter-vendors';
+
     document.querySelectorAll<HTMLButtonElement>('[data-copy-password]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const value = btn.dataset.copyPassword;
@@ -304,5 +363,125 @@ const secondaryLists = vendor?.priceLists.filter((l) => l.id !== primaryList?.id
         }
       });
     });
+
+    const currencyButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-detail-currency-mode]')
+    );
+    const priceCells = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-detail-price]')
+    );
+    const currencyLabelEl = document.getElementById('detail-currency-label');
+
+    const ACTIVE_DETAIL_BTN =
+      'cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-contrast)] transition-colors';
+    const INACTIVE_DETAIL_BTN =
+      'cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text)] hover:border-[var(--border-strong)] transition-colors';
+
+    let cachedRates: Record<string, number> | null = null;
+    let ratesFetchPromise: Promise<Record<string, number> | null> | null = null;
+
+    async function ensureDollarRates(): Promise<Record<string, number> | null> {
+      if (cachedRates) return cachedRates;
+      if (ratesFetchPromise) return ratesFetchPromise;
+
+      ratesFetchPromise = fetch('/api/dolar')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((rawData: unknown) => {
+          const data = rawData as { rates?: Array<{ key: string; sell: number }> } | null;
+          if (!data || !Array.isArray(data.rates)) return null;
+          const map: Record<string, number> = {};
+          for (const item of data.rates) {
+            if (item && typeof item.key === 'string' && Number.isFinite(item.sell)) {
+              map[item.key] = item.sell;
+            }
+          }
+          cachedRates = map;
+          return map;
+        })
+        .catch(() => null)
+        .finally(() => {
+          ratesFetchPromise = null;
+        });
+
+      return ratesFetchPromise;
+    }
+
+    function renderDetailButtons(mode: CurrencyMode) {
+      for (const btn of currencyButtons) {
+        const active = btn.dataset.detailCurrencyMode === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active ? ACTIVE_DETAIL_BTN : INACTIVE_DETAIL_BTN;
+      }
+      if (currencyLabelEl) {
+        const baseCurrency = currencyLabelEl.dataset.baseCurrency ?? 'USD';
+        currencyLabelEl.textContent =
+          mode === 'usd' || baseCurrency !== 'USD'
+            ? `Moneda: ${baseCurrency}`
+            : 'Moneda: ARS (estimado)';
+      }
+    }
+
+    async function applyDetailCurrency(mode: CurrencyMode, persist = true) {
+      if (persist) {
+        try {
+          localStorage.setItem(CURRENCY_STORAGE_KEY, mode);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      renderDetailButtons(mode);
+
+      let sellRate: number | null = null;
+      if (mode !== 'usd') {
+        const rates = await ensureDollarRates();
+        sellRate = rates?.[mode] ?? null;
+      }
+
+      for (const cell of priceCells) {
+        const currency = cell.dataset.currency ?? 'USD';
+        const valueType = (cell.dataset.valueType ?? 'consult') as PriceValueType;
+        const minRaw = cell.dataset.amountMin ?? '';
+        const maxRaw = cell.dataset.amountMax ?? '';
+        const displayPrice = cell.dataset.displayPrice ?? '';
+        const amountMin = minRaw !== '' && Number.isFinite(Number(minRaw)) ? Number(minRaw) : null;
+        const amountMax = maxRaw !== '' && Number.isFinite(Number(maxRaw)) ? Number(maxRaw) : null;
+
+        cell.textContent = convertPriceRowDisplay(
+          { valueType, amountMin, amountMax, displayPrice, currency },
+          mode,
+          sellRate
+        );
+      }
+    }
+
+    if (currencyButtons.length > 0 && priceCells.length > 0) {
+      let initialMode: CurrencyMode = 'usd';
+      try {
+        const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+        if (isCurrencyMode(saved)) {
+          initialMode = saved;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      for (const btn of currencyButtons) {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.detailCurrencyMode;
+          if (isCurrencyMode(next)) {
+            void applyDetailCurrency(next);
+          }
+        });
+      }
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === CURRENCY_STORAGE_KEY && isCurrencyMode(event.newValue)) {
+          void applyDetailCurrency(event.newValue, false);
+        }
+      });
+
+      void applyDetailCurrency(initialMode, false);
+    }
   </script>
 </BaseLayout>

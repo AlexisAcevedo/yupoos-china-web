@@ -1,9 +1,10 @@
 ---
+import { CURRENCY_OPTIONS } from '@/lib/dolar/currency';
 ---
 
 <section
   aria-label="Cotización del dólar en Argentina"
-  class="mb-6 border border-[var(--border-strong)] bg-[var(--surface)]"
+  class="mb-4 border border-[var(--border-strong)] bg-[var(--surface)]"
 >
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-alt)] px-4 py-2">
     <div class="flex items-center gap-2.5">
@@ -28,39 +29,139 @@
     </button>
   </div>
 
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2">
+    <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      Ver precios en:
+    </span>
+
+    <div
+      class="flex flex-wrap items-center gap-1.5"
+      role="group"
+      aria-label="Seleccionar moneda de visualización"
+    >
+      {CURRENCY_OPTIONS.map((opt) => (
+        <button
+          type="button"
+          data-currency-mode={opt.mode}
+          aria-pressed={opt.mode === 'usd' ? 'true' : 'false'}
+          class:list={[
+            'cursor-pointer border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors',
+            opt.mode === 'usd'
+              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+              : 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)] hover:border-[var(--border-strong)]',
+          ]}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
   <div
     id="dolar-grid"
-    class="grid min-h-[4.5rem] grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    class="grid min-h-[4.75rem] grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
   >
-    <div class="px-4 py-2.5" data-rate-card="oficial">
-      <p class="m-0 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-        Oficial
-      </p>
-      <div class="mt-1 flex items-baseline gap-4 text-sm tabular-nums">
-        <span class="text-xs text-[var(--text-muted)]">C <strong data-field="buy" class="text-sm text-[var(--text)]">—</strong></span>
-        <span class="text-xs text-[var(--text-muted)]">V <strong data-field="sell" class="text-sm text-[var(--accent)]">—</strong></span>
+    <button
+      type="button"
+      data-rate-card="oficial"
+      aria-pressed="false"
+      class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          Oficial
+        </span>
+        <span
+          data-active-tag
+          hidden
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+        >
+          Activa
+        </span>
       </div>
-    </div>
+      <div class="mt-1 flex items-baseline justify-between gap-3">
+        <div>
+          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Venta
+          </span>
+          <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
+            —
+          </strong>
+        </div>
+        <div class="text-right text-xs tabular-nums text-[var(--text-muted)]">
+          <span>Compra </span>
+          <span data-field="buy" class="font-medium text-[var(--text-muted)]">—</span>
+        </div>
+      </div>
+    </button>
 
-    <div class="px-4 py-2.5" data-rate-card="cripto">
-      <p class="m-0 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-        ARQ (Ex DolarApp)
-      </p>
-      <div class="mt-1 flex items-baseline gap-4 text-sm tabular-nums">
-        <span class="text-xs text-[var(--text-muted)]">C <strong data-field="buy" class="text-sm text-[var(--text)]">—</strong></span>
-        <span class="text-xs text-[var(--text-muted)]">V <strong data-field="sell" class="text-sm text-[var(--accent)]">—</strong></span>
+    <button
+      type="button"
+      data-rate-card="cripto"
+      aria-pressed="false"
+      class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          ARQ (Ex DolarApp)
+        </span>
+        <span
+          data-active-tag
+          hidden
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+        >
+          Activa
+        </span>
       </div>
-    </div>
+      <div class="mt-1 flex items-baseline justify-between gap-3">
+        <div>
+          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Venta
+          </span>
+          <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
+            —
+          </strong>
+        </div>
+        <div class="text-right text-xs tabular-nums text-[var(--text-muted)]">
+          <span>Compra </span>
+          <span data-field="buy" class="font-medium text-[var(--text-muted)]">—</span>
+        </div>
+      </div>
+    </button>
 
-    <div class="px-4 py-2.5" data-rate-card="paypal">
-      <p class="m-0 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-        PayPal neto (Saldo)
-      </p>
-      <div class="mt-1 flex items-baseline gap-4 text-sm tabular-nums">
-        <span class="text-xs text-[var(--text-muted)]">C <strong data-field="buy" class="text-sm text-[var(--text)]">—</strong></span>
-        <span class="text-xs text-[var(--text-muted)]">V <strong data-field="sell" class="text-sm text-[var(--accent)]">—</strong></span>
+    <button
+      type="button"
+      data-rate-card="paypal"
+      aria-pressed="false"
+      class="w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          PayPal neto (Saldo)
+        </span>
+        <span
+          data-active-tag
+          hidden
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]"
+        >
+          Activa
+        </span>
       </div>
-    </div>
+      <div class="mt-1 flex items-baseline justify-between gap-3">
+        <div>
+          <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Venta
+          </span>
+          <strong data-field="sell" class="block text-xl font-bold leading-tight text-[var(--accent)] tabular-nums">
+            —
+          </strong>
+        </div>
+        <div class="text-right text-xs tabular-nums text-[var(--text-muted)]">
+          <span>Compra </span>
+          <span data-field="buy" class="font-medium text-[var(--text-muted)]">—</span>
+        </div>
+      </div>
+    </button>
   </div>
 
   <p
@@ -71,6 +172,13 @@
 </section>
 
 <script>
+  import {
+    CURRENCY_CHANGE_EVENT,
+    CURRENCY_STORAGE_KEY,
+    isCurrencyMode,
+    type CurrencyMode,
+  } from '@/lib/dolar/currency';
+
   interface DollarRateItem {
     key: 'oficial' | 'cripto' | 'paypal';
     label: string;
@@ -85,9 +193,85 @@
     error?: string;
   }
 
+  interface CurrencyState {
+    mode: CurrencyMode;
+    rates: Record<string, number>;
+  }
+
+  declare global {
+    interface Window {
+      __yupoosCurrencyState?: CurrencyState;
+    }
+  }
+
   const updatedEl = document.getElementById('dolar-updated-at');
   const refreshBtn = document.getElementById('dolar-refresh-btn') as HTMLButtonElement | null;
   const noteEl = document.getElementById('dolar-status-note');
+  const modeButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-currency-mode]')
+  );
+  const rateCards = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-rate-card]')
+  );
+
+  const ACTIVE_PILL_CLASS =
+    'cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-contrast)] transition-colors';
+  const INACTIVE_PILL_CLASS =
+    'cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] hover:border-[var(--border-strong)] transition-colors';
+  const ACTIVE_CARD_CLASS =
+    'w-full cursor-pointer bg-[var(--surface-alt)] px-4 py-3 text-left shadow-[inset_0_3px_0_0_var(--accent)] transition-colors';
+  const INACTIVE_CARD_CLASS =
+    'w-full cursor-pointer bg-transparent px-4 py-3 text-left hover:bg-[var(--surface-alt)] transition-colors';
+
+  let currentMode: CurrencyMode = 'usd';
+  try {
+    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (isCurrencyMode(saved)) {
+      currentMode = saved;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+
+  const sellRates: Record<string, number> = {};
+
+  function publishCurrencyState() {
+    const detail: CurrencyState = {
+      mode: currentMode,
+      rates: { ...sellRates },
+    };
+    window.__yupoosCurrencyState = detail;
+    window.dispatchEvent(new CustomEvent(CURRENCY_CHANGE_EVENT, { detail }));
+  }
+
+  function renderCurrencySelection() {
+    for (const btn of modeButtons) {
+      const active = btn.dataset.currencyMode === currentMode;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.className = active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS;
+    }
+
+    for (const card of rateCards) {
+      const active = card.dataset.rateCard === currentMode;
+      card.setAttribute('aria-pressed', active ? 'true' : 'false');
+      card.className = active ? ACTIVE_CARD_CLASS : INACTIVE_CARD_CLASS;
+      const tag = card.querySelector<HTMLElement>('[data-active-tag]');
+      if (tag) tag.hidden = !active;
+    }
+  }
+
+  function setCurrencyMode(mode: CurrencyMode, persist = true) {
+    currentMode = mode;
+    if (persist) {
+      try {
+        localStorage.setItem(CURRENCY_STORAGE_KEY, mode);
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+    renderCurrencySelection();
+    publishCurrencyState();
+  }
 
   function formatArsClient(value: number): string {
     const fixed = value.toFixed(2);
@@ -122,10 +306,13 @@
       const byKey = new Map(data.rates.map((r) => [r.key, r]));
       for (const key of ['oficial', 'cripto', 'paypal'] as const) {
         const card = document.querySelector(`[data-rate-card="${key}"]`);
+        const item = byKey.get(key);
+        if (item && Number.isFinite(item.sell) && item.sell > 0) {
+          sellRates[key] = item.sell;
+        }
         if (!card) continue;
         const buyEl = card.querySelector('[data-field="buy"]');
         const sellEl = card.querySelector('[data-field="sell"]');
-        const item = byKey.get(key);
         if (buyEl) buyEl.textContent = item ? formatArsClient(item.buy) : '—';
         if (sellEl) sellEl.textContent = item ? formatArsClient(item.sell) : '—';
       }
@@ -143,6 +330,8 @@
           'Algunas fuentes externas no respondieron; se muestran las cotizaciones disponibles.';
         noteEl.hidden = false;
       }
+
+      publishCurrencyState();
     } catch {
       if (updatedEl) updatedEl.textContent = 'Error de red';
       if (noteEl) {
@@ -153,6 +342,33 @@
       if (refreshBtn) refreshBtn.disabled = false;
     }
   }
+
+  for (const btn of modeButtons) {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.currencyMode;
+      if (isCurrencyMode(next)) {
+        setCurrencyMode(next);
+      }
+    });
+  }
+
+  for (const card of rateCards) {
+    card.addEventListener('click', () => {
+      const next = card.dataset.rateCard;
+      if (isCurrencyMode(next)) {
+        setCurrencyMode(next);
+      }
+    });
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === CURRENCY_STORAGE_KEY && isCurrencyMode(event.newValue)) {
+      setCurrencyMode(event.newValue, false);
+    }
+  });
+
+  renderCurrencySelection();
+  publishCurrencyState();
 
   refreshBtn?.addEventListener('click', () => loadDollarRates(true));
   loadDollarRates(false);

@@ -1,9 +1,14 @@
 ---
 import DollarWidget from '@/components/DollarWidget.astro';
+import ShippingGuideDialog from '@/components/ShippingGuideDialog.astro';
 import { getDb } from '@/db/client';
 import { getPublicDirectoryData } from '@/db/queries';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
+import {
+  extractVendorBasePrices,
+  formatUsdWholeOrDecimal,
+} from '@/lib/dolar/currency';
 import {
   filterVendors,
   normalizeSearchText,
@@ -78,37 +83,21 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
 }
 ---
 
-<BaseLayout title="Camisetas · Directorio de Vendedores">
+<BaseLayout title="Yupoos China · Directorio de Vendedores">
   <DollarWidget />
 
-  <section aria-labelledby="directory-heading" class="space-y-5">
-    <div class="pitch-grid-bg relative border border-[var(--border-strong)] bg-[var(--surface)] p-5 sm:p-7">
-      <div class="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p class="m-0 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-            Temporada actual · Proveedores verificados
-          </p>
-          <h1
-            id="directory-heading"
-            class="font-display m-0 mt-1 text-4xl font-extrabold uppercase leading-[0.92] tracking-tight text-[var(--text)] sm:text-5xl"
-          >
-            Vendedores autorizados
-          </h1>
-          <p class="mt-2.5 mb-0 max-w-xl text-sm text-[var(--text-muted)]">
-            Seleccione un proveedor para consultar catálogos, tablas de precios y condiciones de envío.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-3 border border-[var(--border)] bg-[var(--surface-alt)] px-3.5 py-2">
-          <span class="h-2 w-2 bg-[var(--accent)]" aria-hidden="true"></span>
-          <p
-            id="vendor-count"
-            aria-live="polite"
-            class="m-0 font-mono text-xs font-semibold uppercase tracking-wider tabular-nums text-[var(--text)]"
-          >
-            Mostrando {visibleVendors.length} de {allVendors.length}
-          </p>
-        </div>
+  <section aria-labelledby="directory-heading" class="space-y-4">
+    <div class="pitch-grid-bg relative border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3.5 sm:px-5 sm:py-4">
+      <div class="relative z-10 flex flex-col gap-1">
+        <h1
+          id="directory-heading"
+          class="font-display m-0 text-3xl font-extrabold uppercase leading-[0.94] tracking-tight text-[var(--text)] sm:text-4xl"
+        >
+          Vendedores autorizados
+        </h1>
+        <p class="m-0 max-w-2xl text-xs text-[var(--text-muted)] sm:text-sm">
+          Seleccione un proveedor para consultar catálogos, tablas de precios y condiciones de envío.
+        </p>
       </div>
     </div>
 
@@ -116,10 +105,10 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
       id="vendor-filter-form"
       method="get"
       action="/"
-      class="border border-[var(--border)] bg-[var(--surface)] p-4"
+      class="border border-[var(--border)] bg-[var(--surface)] p-3.5"
     >
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="md:col-span-6">
+        <div class="md:col-span-7">
           <label
             for="filter-query"
             class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
@@ -136,7 +125,7 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
           />
         </div>
 
-        <div class="md:col-span-4">
+        <div class="md:col-span-5">
           <label
             for="filter-item"
             class="mb-1 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
@@ -160,19 +149,10 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
             ))}
           </select>
         </div>
-
-        <div class="flex items-end gap-2 md:col-span-2">
-          <button
-            type="submit"
-            class="w-full cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] hover:opacity-90"
-          >
-            Filtrar
-          </button>
-        </div>
       </div>
 
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs">
-        <div class="flex flex-wrap items-center gap-5">
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] pt-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
           <label class="flex cursor-pointer items-center gap-2 font-medium text-[var(--text)]">
             <input
               id="filter-ar"
@@ -198,14 +178,32 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
           </label>
         </div>
 
-        <button
-          type="button"
-          id="filter-reset-btn"
-          hidden={!initialQuery && !initialAr && !initialFree && !initialCatalogSlug}
-          class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
-        >
-          Limpiar filtros
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <p
+            id="vendor-count"
+            aria-live="polite"
+            class="m-0 border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider tabular-nums text-[var(--text)]"
+          >
+            Mostrando {visibleVendors.length} de {allVendors.length}
+          </p>
+
+          <button
+            type="button"
+            id="filter-reset-btn"
+            hidden={!initialQuery && !initialAr && !initialFree && !initialCatalogSlug}
+            class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
+          >
+            Limpiar filtros ✕
+          </button>
+
+          <button
+            type="button"
+            data-open-shipping-guide
+            class="cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] hover:border-[var(--border-strong)] transition-colors"
+          >
+            ¿Cómo funcionan los envíos? (?)
+          </button>
+        </div>
       </div>
     </form>
 
@@ -215,20 +213,22 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
         const catalogCount = vendor.links.filter(
           (l) => l.kind === 'catalog' || l.kind === 'extra_catalog'
         ).length;
-        const listCount = vendor.priceLists.length;
+        const basePrices = extractVendorBasePrices(vendor);
         const isVisible = visibleVendorIds.has(vendor.id);
         const indexLabel = String(index + 1).padStart(2, '0');
+        const vendorHref = `/vendedores/${vendor.slug}`;
 
         return (
           <article
             data-vendor-card
+            data-vendor-href={vendorHref}
             data-search={buildSearchAttribute(vendor)}
             data-ar={vendor.shipsToArgentina ? '1' : '0'}
             data-free={vendor.hasFreeShipping ? '1' : '0'}
             data-catalogs={getCatalogSlugAttribute(vendor)}
             hidden={!isVisible}
             style={`animation-delay: ${Math.min(index * 35, 350)}ms;`}
-            class="matchday-cell reveal-item flex flex-col justify-between p-5"
+            class="matchday-cell reveal-item flex cursor-pointer flex-col justify-between p-5"
           >
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
@@ -248,33 +248,78 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
                     {vendor.shipsToArgentina ? 'Envíos AR' : 'Sin envío AR'}
                   </span>
 
-                  {vendor.hasFreeShipping && (
+                  {vendor.hasFreeShipping && vendor.shipsToArgentina && (
                     <span class="border border-[var(--accent)] px-1.5 py-0.5 text-[var(--accent)]">
                       Gratis disp.
                     </span>
                   )}
 
-                  {vendor.specialShippingBadge && (
-                    <span class="border border-[var(--warning)] bg-[var(--warning-bg)] px-1.5 py-0.5 text-[var(--warning)]">
-                      {vendor.specialShippingBadge}
+                  {vendor.hasFreeShipping && !vendor.shipsToArgentina && (
+                    <span class="border border-[var(--border)] bg-[var(--surface-alt)] px-1.5 py-0.5 text-[var(--text-muted)]">
+                      Gratis (EUR/USA)
                     </span>
+                  )}
+
+                  {vendor.specialShippingBadge && (
+                    <button
+                      type="button"
+                      data-open-shipping-guide
+                      title={vendor.specialShippingBadge}
+                      class="cursor-pointer border border-[var(--warning)] bg-[var(--warning-bg)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)] hover:opacity-90"
+                    >
+                      {/kg|courier/i.test(vendor.specialShippingBadge)
+                        ? 'Por kg / Courier (?)'
+                        : vendor.specialShippingBadge}
+                    </button>
                   )}
                 </div>
               </div>
 
-              <h2 class="font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
+              <h2 class="matchday-title font-display m-0 mt-1 text-3xl font-extrabold uppercase leading-none tracking-tight text-[var(--text)]">
                 <a
-                  href={`/vendedores/${vendor.slug}`}
+                  href={vendorHref}
                   class="text-[var(--text)] no-underline hover:text-[var(--accent)]"
                 >
                   {vendor.name}
                 </a>
               </h2>
 
-              <p class="mt-3 mb-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] tabular-nums">
-                {catalogCount} {catalogCount === 1 ? 'catálogo' : 'catálogos'} · {listCount}{' '}
-                {listCount === 1 ? 'lista de precios' : 'listas de precios'}
+              <p class="mt-2.5 mb-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] tabular-nums">
+                {catalogCount} {catalogCount === 1 ? 'catálogo' : 'catálogos'}
               </p>
+
+              {(basePrices.fanMin !== null || basePrices.playerMin !== null) && (
+                <p class="mt-1.5 mb-0 font-mono text-[11px] font-semibold uppercase tracking-wider tabular-nums text-[var(--text)]">
+                  <span class="text-[var(--text-muted)]">Desde:</span>{' '}
+                  {basePrices.fanMin !== null && (
+                    <span>
+                      <span
+                        data-base-price
+                        data-amount-usd={basePrices.fanMin}
+                        data-currency={basePrices.currency}
+                      >
+                        {formatUsdWholeOrDecimal(basePrices.fanMin)} {basePrices.currency}
+                      </span>{' '}
+                      <span class="text-[var(--text-muted)]">(Fan)</span>
+                    </span>
+                  )}
+                  {basePrices.fanMin !== null && basePrices.playerMin !== null && (
+                    <span class="text-[var(--text-muted)]"> · </span>
+                  )}
+                  {basePrices.playerMin !== null && (
+                    <span>
+                      <span
+                        data-base-price
+                        data-amount-usd={basePrices.playerMin}
+                        data-currency={basePrices.currency}
+                      >
+                        {formatUsdWholeOrDecimal(basePrices.playerMin)} {basePrices.currency}
+                      </span>{' '}
+                      <span class="text-[var(--text-muted)]">(Player)</span>
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
 
             <div class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5">
@@ -294,10 +339,11 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
               )}
 
               <a
-                href={`/vendedores/${vendor.slug}`}
-                class="matchday-cta border border-[var(--border-strong)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] no-underline"
+                href={vendorHref}
+                class="matchday-cta inline-flex items-center gap-1 border border-[var(--border-strong)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text)] no-underline"
               >
-                Precios y catálogos →
+                <span>Precios y catálogos</span>
+                <span class="matchday-arrow inline-block" aria-hidden="true">→</span>
               </a>
             </div>
           </article>
@@ -323,7 +369,15 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
     </div>
   </section>
 
+  <ShippingGuideDialog />
+
   <script>
+    import {
+      CURRENCY_CHANGE_EVENT,
+      formatBasePrice,
+      type CurrencyMode,
+    } from '@/lib/dolar/currency';
+
     const totalCount = document.querySelectorAll('[data-vendor-card]').length;
     const form = document.getElementById('vendor-filter-form') as HTMLFormElement | null;
     const queryInput = document.getElementById('filter-query') as HTMLInputElement | null;
@@ -334,7 +388,11 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
     const emptyResetBtn = document.getElementById('empty-reset-btn') as HTMLButtonElement | null;
     const countEl = document.getElementById('vendor-count');
     const emptyEl = document.getElementById('vendor-empty-state');
+    const grid = document.getElementById('vendor-grid');
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-vendor-card]'));
+    const basePriceEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-base-price]')
+    );
 
     function normalizeClientText(value: string): string {
       return value
@@ -414,5 +472,49 @@ function getCatalogSlugAttribute(vendor: PublicVendor): string {
     freeCheckbox?.addEventListener('change', applyClientFilters);
     resetBtn?.addEventListener('click', resetFilters);
     emptyResetBtn?.addEventListener('click', resetFilters);
+
+    // Card-surface navigation without nested links
+    grid?.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('a, button, input, select, textarea, label')) return;
+
+      const selectedText = window.getSelection()?.toString();
+      if (selectedText && selectedText.length > 0) return;
+
+      const card = target.closest<HTMLElement>('[data-vendor-card]');
+      const href = card?.dataset.vendorHref;
+      if (!href) return;
+
+      if (event.metaKey || event.ctrlKey) {
+        window.open(href, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = href;
+      }
+    });
+
+    // Dynamic currency conversion on card base prices
+    function updateCardPrices(mode: CurrencyMode, rates: Record<string, number>) {
+      const sellRate = mode === 'usd' ? null : (rates[mode] ?? null);
+      for (const el of basePriceEls) {
+        const amountUsd = Number(el.dataset.amountUsd);
+        const currency = el.dataset.currency ?? 'USD';
+        if (!Number.isFinite(amountUsd)) continue;
+        el.textContent = formatBasePrice(amountUsd, currency, mode, sellRate);
+      }
+    }
+
+    const initialCurrency = window.__yupoosCurrencyState;
+    if (initialCurrency) {
+      updateCardPrices(initialCurrency.mode, initialCurrency.rates);
+    }
+
+    window.addEventListener(CURRENCY_CHANGE_EVENT, (event) => {
+      const detail = (
+        event as CustomEvent<{ mode: CurrencyMode; rates: Record<string, number> }>
+      ).detail;
+      if (!detail) return;
+      updateCardPrices(detail.mode, detail.rates);
+    });
   </script>
 </BaseLayout>
