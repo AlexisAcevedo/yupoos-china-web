@@ -10,7 +10,7 @@ import {
   readJsonBody,
   schedulePublicCachePurge,
 } from '@/lib/api/admin-response';
-import { idSchema, vendorInputSchema } from '@/lib/validation/admin-schemas';
+import { idSchema, vendorInputSchema, vendorReorderSchema } from '@/lib/validation/admin-schemas';
 
 export const POST: APIRoute = async ({ request, url, locals }) => {
   const body = await readJsonBody(request);
@@ -113,6 +113,44 @@ export const PUT: APIRoute = async ({ request, url, locals }) => {
     }
     console.error(JSON.stringify({ message: 'vendor update failed', error: String(err) }));
     return jsonError('Error interno al actualizar el vendedor.', 500);
+  }
+};
+
+export const PATCH: APIRoute = async ({ request, url, locals }) => {
+  const body = await readJsonBody(request);
+  if (!body) return jsonError('Cuerpo JSON inválido.', 400);
+
+  const parsed = vendorReorderSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonValidationError('Orden de vendedores inválido.', parsed.error);
+  }
+
+  const db = getDb();
+  const now = new Date().toISOString().slice(0, 10);
+
+  try {
+    const existingRows = await db.select({ id: vendors.id }).from(vendors);
+    const existingIds = new Set(existingRows.map((row) => row.id));
+    if (parsed.data.orderedIds.some((id) => !existingIds.has(id))) {
+      return jsonError('Uno o más vendedores no existen.', 400);
+    }
+
+    const statements = parsed.data.orderedIds.map((id, idx) =>
+      db
+        .update(vendors)
+        .set({ sortOrder: idx + 1, updatedAt: now })
+        .where(eq(vendors.id, id))
+    );
+    const [firstStmt, ...restStmts] = statements;
+    if (firstStmt) {
+      await db.batch([firstStmt, ...restStmts]);
+    }
+
+    await schedulePublicCachePurge(url.origin, locals, []);
+    return jsonOk({ ok: true, orderedIds: parsed.data.orderedIds });
+  } catch (err) {
+    console.error(JSON.stringify({ message: 'vendor reorder failed', error: String(err) }));
+    return jsonError('Error interno al guardar el orden de vendedores.', 500);
   }
 };
 

@@ -40,6 +40,16 @@ export const vendorInputSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
 });
 
+export const vendorReorderSchema = z.object({
+  orderedIds: z
+    .array(z.coerce.number().int().positive())
+    .min(1)
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'La lista de vendedores contiene IDs duplicados.',
+    }),
+});
+
 export const vendorLinkInputSchema = z.object({
   vendorId: z.coerce.number().int().positive(),
   kind: z.enum(['whatsapp', 'telegram', 'catalog', 'extra_catalog']),

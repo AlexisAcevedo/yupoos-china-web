@@ -1,6 +1,6 @@
 export async function adminRequest<T = unknown>(
   endpoint: string,
-  method: 'POST' | 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   payload: unknown
 ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {

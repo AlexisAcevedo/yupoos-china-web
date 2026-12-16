@@ -132,58 +132,120 @@ const vendors = await getAllVendorsForAdmin(getDb());
       </form>
     </details>
 
-    <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabla de vendedores">
-      <table class="price-table">
-        <thead>
-          <tr>
-            <th scope="col">Vendedor</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Argentina</th>
-            <th scope="col">Envío gratis</th>
-            <th scope="col">Links / Listas</th>
-            <th scope="col">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {vendors.map((v) => (
-            <tr>
-              <th scope="row">
+    <div class="space-y-3">
+      <p class="m-0 border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs text-[var(--text-muted)]">
+        Arrastre cualquier tarjeta para cambiar el orden del directorio público (o utilice ← / → con teclado). Los cambios se guardan automáticamente.
+      </p>
+
+      <div
+        id="admin-vendor-grid"
+        class="matchday-grid"
+        aria-label="Tarjetas de vendedores ordenables"
+      >
+        {vendors.map((v, index) => (
+          <article
+            class="matchday-cell admin-vendor-card flex flex-col justify-between p-4"
+            data-vendor-card
+            data-vendor-id={v.id}
+            data-vendor-name={v.name}
+          >
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+                <span
+                  data-drag-handle
+                  title="Arrastrar para reordenar"
+                  aria-hidden="true"
+                  class="admin-drag-handle inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--surface-alt)] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-muted)]"
+                >
+                  <span>⋮⋮</span>
+                  <span data-position-label>#{String(index + 1).padStart(2, '0')}</span>
+                </span>
+
+                <div class="flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <span
+                    class:list={[
+                      'border px-1.5 py-0.5',
+                      v.isActive
+                        ? 'border-[var(--accent)] text-[var(--accent)]'
+                        : 'border-[var(--warning)] bg-[var(--warning-bg)] text-[var(--warning)]',
+                    ]}
+                  >
+                    {v.isActive ? 'Activo' : 'Oculto'}
+                  </span>
+                  <span
+                    class:list={[
+                      'border px-1.5 py-0.5',
+                      v.shipsToArgentina
+                        ? 'border-[var(--border)] bg-[var(--surface-alt)] text-[var(--text)]'
+                        : 'border-[var(--danger)] text-[var(--danger)]',
+                    ]}
+                  >
+                    {v.shipsToArgentina ? 'Envíos AR' : 'Sin AR'}
+                  </span>
+                  {v.hasFreeShipping && (
+                    <span class="border border-[var(--accent)] px-1.5 py-0.5 text-[var(--accent)]">
+                      Gratis
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <h2 class="matchday-title font-display m-0 mt-1 text-2xl font-extrabold uppercase leading-none tracking-tight">
                 <a
                   href={`/admin/vendedores/${v.id}`}
-                  class="font-semibold text-[var(--text)] no-underline hover:text-[var(--accent)]"
+                  class="text-[var(--text)] no-underline hover:text-[var(--accent)]"
                 >
                   {v.name}
                 </a>
-                <span class="ml-2 text-xs tabular-nums text-[var(--text-muted)]">
-                  /{v.slug}
-                </span>
-              </th>
-              <td>{v.isActive ? 'Activo' : 'Oculto'}</td>
-              <td>{v.shipsToArgentina ? 'Sí' : 'No'}</td>
-              <td>{v.hasFreeShipping ? 'Sí' : 'No'}</td>
-              <td class="tabular-nums">{v.linkCount} / {v.priceListCount}</td>
-              <td>
-                <div class="flex justify-end gap-2">
-                  <a
-                    href={`/admin/vendedores/${v.id}`}
-                    class="border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
-                  >
-                    Editar
-                  </a>
-                  <button
-                    type="button"
-                    data-delete-vendor={v.id}
-                    data-vendor-name={v.name}
-                    class="cursor-pointer border border-[var(--danger)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white"
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </h2>
+
+              <p class="mt-2 mb-0 font-mono text-[11px] uppercase tracking-wider tabular-nums text-[var(--text-muted)]">
+                /{v.slug} · {v.linkCount} enlaces · {v.priceListCount} listas
+              </p>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+              <div class="flex items-center gap-1" role="group" aria-label={`Reordenar ${v.name}`}>
+                <button
+                  type="button"
+                  data-move-dir="-1"
+                  disabled={index === 0}
+                  aria-label={`Mover ${v.name} antes`}
+                  class="cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2 py-1 font-mono text-xs font-bold text-[var(--text)] hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  data-move-dir="1"
+                  disabled={index === vendors.length - 1}
+                  aria-label={`Mover ${v.name} después`}
+                  class="cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2 py-1 font-mono text-xs font-bold text-[var(--text)] hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  →
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <a
+                  href={`/admin/vendedores/${v.id}`}
+                  class="border border-[var(--border-strong)] bg-[var(--surface-alt)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)] no-underline hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)] transition-colors"
+                >
+                  Editar
+                </a>
+                <button
+                  type="button"
+                  data-delete-vendor={v.id}
+                  data-vendor-name={v.name}
+                  class="cursor-pointer border border-[var(--danger)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--danger)] hover:bg-[var(--danger)] hover:text-white transition-colors"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -193,11 +255,18 @@ const vendors = await getAllVendorsForAdmin(getDb());
       confirmAdminDelete,
       setAdminFeedback,
     } from '@/lib/admin/client';
+    import {
+      arraysEqual,
+      reorderIdsByOffset,
+      reorderIdsByTarget,
+      type DropPlacement,
+    } from '@/lib/admin/reorder';
 
     const feedbackEl = document.getElementById('admin-vendors-feedback');
     const form = document.getElementById('new-vendor-form') as HTMLFormElement | null;
     const nameInput = document.getElementById('nv-name') as HTMLInputElement | null;
     const slugInput = document.getElementById('nv-slug') as HTMLInputElement | null;
+    const grid = document.getElementById('admin-vendor-grid') as HTMLElement | null;
 
     let slugManuallyEdited = false;
     slugInput?.addEventListener('input', () => {
@@ -251,6 +320,356 @@ const vendors = await getAllVendorsForAdmin(getDb());
         }
         window.location.reload();
       });
+    });
+
+    // Drag-and-drop & keyboard card reordering
+    type GridContainer = HTMLElement & {
+      moveBefore?: (node: Node, child: Node | null) => void;
+    };
+
+    function getCards(): HTMLElement[] {
+      if (!grid) return [];
+      return Array.from(grid.querySelectorAll<HTMLElement>('[data-vendor-card]'));
+    }
+
+    function getOrderedIds(): number[] {
+      return getCards().map((card) => Number(card.dataset.vendorId));
+    }
+
+    function updatePositionIndicators(cards: HTMLElement[]) {
+      const total = cards.length;
+      cards.forEach((card, idx) => {
+        const label = card.querySelector<HTMLElement>('[data-position-label]');
+        if (label) label.textContent = `#${String(idx + 1).padStart(2, '0')}`;
+        const prevBtn = card.querySelector<HTMLButtonElement>('[data-move-dir="-1"]');
+        const nextBtn = card.querySelector<HTMLButtonElement>('[data-move-dir="1"]');
+        if (prevBtn) prevBtn.disabled = idx === 0;
+        if (nextBtn) nextBtn.disabled = idx === total - 1;
+      });
+    }
+
+    function applyDomOrder(orderedIds: number[]) {
+      if (!grid) return;
+      const container = grid;
+      const cards = getCards();
+      const cardById = new Map(cards.map((c) => [Number(c.dataset.vendorId), c]));
+      const animateFlip = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+      const beforeRects = new Map<number, DOMRect>();
+      if (animateFlip) {
+        for (const card of cards) {
+          card.getAnimations().forEach((anim) => anim.finish());
+          beforeRects.set(Number(card.dataset.vendorId), card.getBoundingClientRect());
+        }
+      }
+
+      const typedGrid = container as GridContainer;
+      const moveNode =
+        typeof typedGrid.moveBefore === 'function'
+          ? (node: HTMLElement) => typedGrid.moveBefore!(node, null)
+          : (node: HTMLElement) => container.appendChild(node);
+
+      const orderedCards: HTMLElement[] = [];
+      for (const id of orderedIds) {
+        const card = cardById.get(id);
+        if (card) {
+          moveNode(card);
+          orderedCards.push(card);
+        }
+      }
+
+      updatePositionIndicators(orderedCards);
+
+      if (animateFlip) {
+        for (const card of orderedCards) {
+          const prev = beforeRects.get(Number(card.dataset.vendorId));
+          if (!prev) continue;
+          const next = card.getBoundingClientRect();
+          const dx = prev.left - next.left;
+          const dy = prev.top - next.top;
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            card.animate(
+              [
+                { transform: `translate(${dx}px, ${dy}px)` },
+                { transform: 'translate(0, 0)' },
+              ],
+              { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+          }
+        }
+      }
+    }
+
+    let isSaving = false;
+
+    async function persistOrder(
+      previousIds: number[],
+      nextIds: number[],
+      movedName: string,
+      newIndex: number
+    ) {
+      isSaving = true;
+      setAdminFeedback(feedbackEl, 'Guardando orden...');
+      const res = await adminRequest<{ ok: boolean; orderedIds: number[] }>(
+        '/api/admin/vendors',
+        'PATCH',
+        { orderedIds: nextIds }
+      );
+      isSaving = false;
+
+      if (!res.ok) {
+        applyDomOrder(previousIds);
+        setAdminFeedback(feedbackEl, res.error, true);
+        return;
+      }
+
+      setAdminFeedback(
+        feedbackEl,
+        `Orden guardado: ${movedName} en posición #${String(newIndex + 1).padStart(2, '0')}.`
+      );
+    }
+
+    // Keyboard reorder buttons
+    grid?.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null;
+      const moveBtn = target?.closest<HTMLButtonElement>('[data-move-dir]');
+      if (!moveBtn || isSaving) return;
+
+      const card = moveBtn.closest<HTMLElement>('[data-vendor-card]');
+      if (!card) return;
+
+      const dir = Number(moveBtn.dataset.moveDir) as -1 | 1;
+      const vendorId = Number(card.dataset.vendorId);
+      const vendorName = card.dataset.vendorName ?? 'Vendedor';
+      const previousIds = getOrderedIds();
+      const nextIds = reorderIdsByOffset(previousIds, vendorId, dir);
+
+      if (arraysEqual(previousIds, nextIds)) return;
+
+      applyDomOrder(nextIds);
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+      const focusTarget = moveBtn.disabled
+        ? card.querySelector<HTMLButtonElement>(`[data-move-dir="${dir === -1 ? 1 : -1}"]`)
+        : moveBtn;
+      focusTarget?.focus({ preventScroll: true });
+
+      await persistOrder(previousIds, nextIds, vendorName, nextIds.indexOf(vendorId));
+    });
+
+    // Pointer drag-and-drop
+    interface DragSession {
+      pointerId: number;
+      card: HTMLElement;
+      sourceId: number;
+      vendorName: string;
+      startX: number;
+      startY: number;
+      lastX: number;
+      lastY: number;
+      activated: boolean;
+      rects: Array<{ id: number; rect: DOMRect }>;
+      targetCard: HTMLElement | null;
+      placement: DropPlacement | null;
+    }
+
+    let drag: DragSession | null = null;
+
+    function measureRects(): Array<{ id: number; rect: DOMRect }> {
+      return getCards().map((card) => ({
+        id: Number(card.dataset.vendorId),
+        rect: card.getBoundingClientRect(),
+      }));
+    }
+
+    function clearDropIndicator() {
+      if (drag?.targetCard) {
+        drag.targetCard.removeAttribute('data-drop-position');
+        drag.targetCard = null;
+      }
+      if (drag) drag.placement = null;
+    }
+
+    function cleanupDrag() {
+      if (!drag) return;
+      clearDropIndicator();
+      drag.card.classList.remove('is-dragging');
+      drag.card.style.transform = '';
+      document.documentElement.classList.remove('is-reordering');
+      if (drag.card.hasPointerCapture(drag.pointerId)) {
+        try {
+          drag.card.releasePointerCapture(drag.pointerId);
+        } catch {
+          // Ignore if capture already lost
+        }
+      }
+      drag = null;
+    }
+
+    function updateDropTarget(clientX: number, clientY: number) {
+      if (!drag || !grid) return;
+
+      let best: { id: number; rect: DOMRect } | null = null;
+      for (const entry of drag.rects) {
+        if (
+          clientX >= entry.rect.left &&
+          clientX <= entry.rect.right &&
+          clientY >= entry.rect.top &&
+          clientY <= entry.rect.bottom
+        ) {
+          best = entry;
+          break;
+        }
+      }
+
+      if (!best && drag.rects.length > 0) {
+        let minDist = Infinity;
+        for (const entry of drag.rects) {
+          const cx = entry.rect.left + entry.rect.width / 2;
+          const cy = entry.rect.top + entry.rect.height / 2;
+          const dist = Math.hypot(clientX - cx, clientY - cy);
+          if (dist < minDist) {
+            minDist = dist;
+            best = entry;
+          }
+        }
+      }
+
+      if (!best || best.id === drag.sourceId) {
+        clearDropIndicator();
+        return;
+      }
+
+      const placement: DropPlacement =
+        clientX < best.rect.left + best.rect.width / 2 ? 'before' : 'after';
+
+      const currentIds = getOrderedIds();
+      const candidateIds = reorderIdsByTarget(currentIds, drag.sourceId, best.id, placement);
+      if (arraysEqual(currentIds, candidateIds)) {
+        clearDropIndicator();
+        return;
+      }
+
+      const nextTargetEl =
+        grid.querySelector<HTMLElement>(`[data-vendor-card][data-vendor-id="${best.id}"]`) ?? null;
+      if (drag.targetCard && drag.targetCard !== nextTargetEl) {
+        drag.targetCard.removeAttribute('data-drop-position');
+      }
+      drag.targetCard = nextTargetEl;
+      drag.placement = placement;
+      if (drag.targetCard) {
+        drag.targetCard.setAttribute('data-drop-position', placement);
+      }
+    }
+
+    grid?.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || drag !== null || isSaving) return;
+
+      const target = event.target as HTMLElement | null;
+      const card = target?.closest<HTMLElement>('[data-vendor-card]');
+      if (!card) return;
+
+      if (event.pointerType === 'mouse') {
+        if (target?.closest('a, button, input, textarea, select, label')) return;
+      } else {
+        if (!target?.closest('[data-drag-handle]')) return;
+      }
+
+      drag = {
+        pointerId: event.pointerId,
+        card,
+        sourceId: Number(card.dataset.vendorId),
+        vendorName: card.dataset.vendorName ?? 'Vendedor',
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        activated: false,
+        rects: [],
+        targetCard: null,
+        placement: null,
+      };
+    });
+
+    document.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+
+      if (!drag.activated) {
+        if (Math.hypot(dx, dy) < 4) return;
+        drag.activated = true;
+        drag.rects = measureRects();
+        drag.card.classList.add('is-dragging');
+        document.documentElement.classList.add('is-reordering');
+        try {
+          drag.card.setPointerCapture(drag.pointerId);
+        } catch {
+          // Pointer capture may fail in synthetic tests
+        }
+      }
+
+      drag.card.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`;
+      updateDropTarget(event.clientX, event.clientY);
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!drag || !drag.activated) return;
+        drag.rects = measureRects();
+        updateDropTarget(drag.lastX, drag.lastY);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && drag) {
+        const wasActive = drag.activated;
+        cleanupDrag();
+        if (wasActive) {
+          setAdminFeedback(feedbackEl, 'Reordenamiento cancelado.');
+        }
+      }
+    });
+
+    async function finishPointerDrag(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+
+      const session = drag;
+      const targetId = session.targetCard ? Number(session.targetCard.dataset.vendorId) : null;
+      const placement = session.placement;
+      cleanupDrag();
+
+      if (!session.activated || targetId === null || !placement) return;
+
+      const previousIds = getOrderedIds();
+      const nextIds = reorderIdsByTarget(previousIds, session.sourceId, targetId, placement);
+      if (arraysEqual(previousIds, nextIds)) return;
+
+      applyDomOrder(nextIds);
+      session.card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      await persistOrder(
+        previousIds,
+        nextIds,
+        session.vendorName,
+        nextIds.indexOf(session.sourceId)
+      );
+    }
+
+    document.addEventListener('pointerup', finishPointerDrag);
+    document.addEventListener('pointercancel', (event) => {
+      if (drag && event.pointerId === drag.pointerId) {
+        cleanupDrag();
+      }
+    });
+    grid?.addEventListener('lostpointercapture', (event) => {
+      if (drag && event.pointerId === drag.pointerId) {
+        cleanupDrag();
+      }
     });
   </script>
 </BaseLayout>
