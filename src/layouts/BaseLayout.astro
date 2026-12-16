@@ -1,0 +1,171 @@
+---
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Camisetas · Directorio de Vendedores',
+  description = 'Directorio informativo de vendedores autorizados, catálogos, listas de precios, envíos y seguimiento.',
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('color-scheme');
+        if (saved === 'light' || saved === 'dark') {
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+        }
+      } catch {
+        // Ignore storage errors when site data is blocked
+      }
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <header class="top-bar">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
+        <a
+          href="/"
+          class="text-sm font-bold tracking-tight uppercase text-[var(--text)] no-underline hover:text-[var(--accent)]"
+        >
+          Camisetas · Directorio
+        </a>
+
+        <nav aria-label="Navegación principal" class="flex items-center gap-4 text-sm">
+          <a
+            href="/"
+            aria-current={currentPath === '/' ? 'page' : undefined}
+            class:list={[
+              'py-1 no-underline border-b-2 transition-colors',
+              currentPath === '/'
+                ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
+            ]}
+          >
+            Vendedores
+          </a>
+          <a
+            href="/rastreo"
+            aria-current={currentPath.startsWith('/rastreo') ? 'page' : undefined}
+            class:list={[
+              'py-1 no-underline border-b-2 transition-colors',
+              currentPath.startsWith('/rastreo')
+                ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
+            ]}
+          >
+            Rastreo
+          </a>
+          <a
+            href="/dudas"
+            aria-current={currentPath.startsWith('/dudas') ? 'page' : undefined}
+            class:list={[
+              'py-1 no-underline border-b-2 transition-colors',
+              currentPath.startsWith('/dudas')
+                ? 'border-[var(--accent)] font-semibold text-[var(--text)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]',
+            ]}
+          >
+            Dudas
+          </a>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-toggle cursor-pointer border border-[var(--border)] bg-[var(--surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+            aria-label="Cambiar tema claro u oscuro"
+          >
+            <span data-theme-label="dark">Oscuro</span>
+            <span data-theme-label="light">Claro</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <slot />
+    </main>
+
+    <footer class="border-t border-[var(--border)] bg-[var(--surface)]">
+      <div class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <p class="m-0">
+          Directorio informativo de referencia. Verifique siempre los precios y condiciones de envío directamente con cada vendedor.
+        </p>
+        <p class="m-0 tabular-nums">Sin intermediación ni venta directa.</p>
+      </div>
+    </footer>
+
+    <script>
+      const STORAGE_KEY = 'color-scheme';
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+
+      const getSystemScheme = () =>
+        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+      const applyScheme = (value: string | null) => {
+        if (!meta) return;
+        meta.setAttribute('content', value === 'light' || value === 'dark' ? value : 'light dark');
+      };
+
+      toggleBtn?.addEventListener('click', () => {
+        const currentMeta = meta?.getAttribute('content') ?? 'light dark';
+        const currentlyDark =
+          currentMeta === 'dark' || (currentMeta === 'light dark' && getSystemScheme() === 'dark');
+        const target = currentlyDark ? 'light' : 'dark';
+        const system = getSystemScheme();
+
+        if (target === system) {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // Ignore storage errors
+          }
+          applyScheme(null);
+        } else {
+          try {
+            localStorage.setItem(STORAGE_KEY, target);
+          } catch {
+            // Ignore storage errors
+          }
+          applyScheme(target);
+        }
+      });
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY) {
+          applyScheme(event.newValue);
+        }
+      });
+
+      if (!CSS.supports('container-type', 'scroll-state')) {
+        const bar = document.querySelector<HTMLElement>('.top-bar');
+        let lastY = window.scrollY;
+        window.addEventListener(
+          'scroll',
+          () => {
+            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            const y = Math.max(0, Math.min(window.scrollY, maxScroll));
+            if (y === lastY || !bar) return;
+            bar.classList.toggle('is-hidden', y > lastY && y > bar.offsetHeight);
+            lastY = y;
+          },
+          { passive: true }
+        );
+      }
+    </script>
+  </body>
+</html>
