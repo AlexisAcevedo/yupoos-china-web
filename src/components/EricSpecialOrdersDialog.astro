@@ -1,0 +1,194 @@
+---
+---
+
+<dialog
+  id="eric-orders-dialog"
+  aria-labelledby="eric-orders-title"
+  class="m-auto w-full max-w-2xl p-0"
+  {...({ closedby: 'any' } as Record<string, string>)}
+>
+  <div class="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-alt)] px-4 py-3">
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 bg-[var(--warning)]" aria-hidden="true"></span>
+      <h1
+        id="eric-orders-title"
+        class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]"
+      >
+        Pedidos especiales con Eric
+      </h1>
+    </div>
+
+    <form method="dialog">
+      <button
+        type="submit"
+        autofocus
+        aria-label="Cerrar tutorial de pedidos especiales"
+        class="cursor-pointer border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] hover:border-[var(--accent)]"
+      >
+        Cerrar ✕
+      </button>
+    </form>
+  </div>
+
+  <div class="max-h-[calc(100dvh-10rem)] space-y-5 overflow-y-auto p-4 sm:p-5">
+    <section aria-labelledby="eric-steps-heading" class="space-y-2.5">
+      <h2
+        id="eric-steps-heading"
+        class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]"
+      >
+        Cómo realizar el pedido
+      </h2>
+
+      <ol class="m-0 list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-[var(--text-muted)]">
+        <li>
+          <strong class="text-[var(--text)]">Armá el pedido y pedí la cotización.</strong> Mandale a Eric los modelos, talles y personalizaciones (nombre, número, parches). Él confirma si hay stock y calcula el subtotal de las prendas.
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Pagá las prendas.</strong> Los productos se abonan directamente a Eric por PayPal.
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Esperá la preparación y el despacho en China (3 a 5 días).</strong> Eric prepara los artículos, estampa dorsales y parches y despacha la carga al depósito del courier en China. No necesitás gestionar casilleros ni coordinar trámites de flete en origen.
+        </li>
+        <li>
+          <strong class="text-[var(--text)]">Tránsito y entrega final.</strong>
+          <ul class="mt-1.5 list-disc space-y-1 pl-4">
+            <li>
+              <strong class="text-[var(--text)]">Argentina:</strong> el flete no se paga por adelantado. Cuando el paquete llega a Paraguay, el courier se comunica con vos para cotizar el flete y coordinar la entrega por Vía Cargo a la sucursal que elijas.
+            </li>
+            <li>
+              <strong class="text-[var(--text)]">España / Europa:</strong> el pedido viaja directo a tu domicilio, sin costos adicionales.
+            </li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section
+      aria-labelledby="eric-shipping-excluded-heading"
+      class="border-l-4 border-[var(--warning)] bg-[var(--surface-alt)] p-4 text-sm leading-relaxed text-[var(--text-muted)]"
+    >
+      <h2
+        id="eric-shipping-excluded-heading"
+        class="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)]"
+      >
+        Argentina: los precios no incluyen el envío
+      </h2>
+      <p class="mt-1.5 mb-0">
+        Los precios en USD de la ficha son solo de las prendas. El flete se calcula según el peso total del paquete: aproximadamente 0,20 a 0,25 kg por camiseta, según talle y estampas.
+      </p>
+      <p class="mt-2 mb-0 text-[var(--text)]">
+        <strong>Ejemplo orientativo:</strong> 4 camisetas pesan entre 0,8 y 1 kg, o sea unos 36 a 45 USD de flete con Golden Box (45 USD/kg) o unos 28 a 35 USD con EMS (35 USD/kg). Ese monto se suma a lo que pagás por las prendas.
+      </p>
+    </section>
+
+    <section aria-labelledby="eric-methods-heading" class="space-y-3">
+      <h2
+        id="eric-methods-heading"
+        class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]"
+      >
+        Métodos de envío a Argentina
+      </h2>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="border border-[var(--border)] bg-[var(--surface)] p-3.5 space-y-1.5">
+          <h3 class="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+            1. EMS (China Post)
+          </h3>
+          <ul class="m-0 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+            <li><strong class="text-[var(--text)]">Tarifa:</strong> 35 USD por kilo.</li>
+            <li><strong class="text-[var(--text)]">Tiempo estimado:</strong> 15 a 25 días hábiles.</li>
+            <li>Envío postal estándar. Requiere gestión aduanera, pago de aranceles en Correo Argentino / ARCA y descuenta de los cupos anuales.</li>
+          </ul>
+        </div>
+
+        <div class="border border-[var(--accent)] bg-[var(--surface)] p-3.5 space-y-1.5">
+          <h3 class="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+            2. Courier privado: Golden Box Express (recomendado)
+          </h3>
+          <ul class="m-0 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+            <li><strong class="text-[var(--text)]">Tarifa:</strong> 45 USD por kilo.</li>
+            <li><strong class="text-[var(--text)]">Tiempo estimado:</strong> 20 a 25 días hábiles hasta Paraguay, más el despacho local. Total aproximado: 30 a 35 días.</li>
+            <li><strong class="text-[var(--text)]">Triangulación directa:</strong> según Eric, no pasa por la aduana tradicional, no consume el cupo anual y permite ingresar cantidad sin límite comercial.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="eric-proscons-heading" class="space-y-2.5">
+      <h2
+        id="eric-proscons-heading"
+        class="font-display m-0 text-xl font-extrabold uppercase tracking-tight text-[var(--text)]"
+      >
+        Courier privado: ventajas y cosas a tener en cuenta
+      </h2>
+
+      <div class="grid grid-cols-1 divide-y divide-[var(--border)] border border-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div class="p-3.5 space-y-1.5">
+          <h3 class="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+            Ventajas
+          </h3>
+          <ul class="m-0 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+            <li>Sin límite de prendas por pedido.</li>
+            <li>No consume los cupos anuales de importación.</li>
+            <li>Evita retenciones aduaneras y trámites en ARCA / Correo Argentino.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 space-y-1.5">
+          <h3 class="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--warning)]">
+            A tener en cuenta
+          </h3>
+          <ul class="m-0 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-muted)]">
+            <li>
+              No tiene código de seguimiento en tiempo real (tipo 17TRACK), así que no vas a poder seguirlo desde la{' '}
+              <a
+                href="/rastreo"
+                class="font-semibold text-[var(--accent)] underline hover:opacity-80"
+              >
+                sección Rastreo
+              </a>.
+            </li>
+            <li>El plazo total de entrega es de 30 a 35 días corridos.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('eric-orders-dialog') as HTMLDialogElement | null;
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    const trigger = target?.closest<HTMLElement>('[data-open-eric-orders]');
+    if (!trigger || !dialog) return;
+    event.stopPropagation();
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  });
+
+  if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (event: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect();
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutside(event);
+    });
+    dialog.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutside(event) && dialog.open) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    });
+  }
+</script>

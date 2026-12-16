@@ -648,6 +648,14 @@ export function buildSeedDataset(
     const isEric = rawVendor.id === 'eric';
     const specialShippingBadge = isEric ? 'Flete aparte por kg / Courier' : null;
     const specialShippingDetails = isEric ? buildEricShippingDetails(rawFaqFile) : null;
+    const rawNotesText = rawVendor.notes.length > 0 ? rawVendor.notes.join('\n') : null;
+    const notesText =
+      isEric && rawNotesText
+        ? rawNotesText.replace(
+            'Ver la pestaña "Pedidos especiales con Eric".',
+            'Consultá el botón "Pedidos especiales" en esta ficha para ver el tutorial paso a paso.'
+          )
+        : rawNotesText;
 
     vendors.push({
       id: vendorId,
@@ -658,7 +666,7 @@ export function buildSeedDataset(
       hasFreeShipping,
       specialShippingBadge,
       specialShippingDetails,
-      notes: rawVendor.notes.length > 0 ? rawVendor.notes.join('\n') : null,
+      notes: notesText,
       sortOrder: vendorId,
       updatedAt,
     });
