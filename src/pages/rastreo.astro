@@ -86,7 +86,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     <div
       id="yq-container"
-      class="min-h-[35rem] border border-[var(--border)] bg-[var(--surface)] p-4"
+      class="min-h-[7rem] border border-[var(--border)] bg-[var(--surface)] p-4"
     >
       <p id="yq-placeholder" class="m-0 text-sm text-[var(--text-muted)]">
         Ingrese un código de seguimiento arriba para cargar el visor de 17TRACK bajo demanda. Correo Argentino no permite incrustar su sitio en marcos externos; utilice el enlace directo de arriba para seguimiento nacional.
@@ -183,9 +183,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       } catch {
         // Ignore storage errors
       }
-      if (container && placeholder) {
-        container.replaceChildren(placeholder);
-        placeholder.hidden = false;
+      if (container) {
+        container.classList.remove('min-h-[35rem]');
+        container.classList.add('min-h-[7rem]');
+        if (placeholder) {
+          container.replaceChildren(placeholder);
+          placeholder.hidden = false;
+        }
       }
     });
 
@@ -213,6 +217,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       }
 
       if (placeholder) placeholder.hidden = true;
+      if (container) {
+        container.classList.remove('min-h-[7rem]');
+        container.classList.add('min-h-[35rem]');
+      }
 
       try {
         await load17TrackScript();
@@ -227,6 +235,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           YQ_Num: sanitized,
         });
       } catch {
+        if (container) {
+          container.classList.remove('min-h-[35rem]');
+          container.classList.add('min-h-[7rem]');
+        }
         if (placeholder) placeholder.hidden = false;
         showFeedback(
           'No se pudo cargar el visor integrado de 17TRACK (posible bloqueo de anuncios o red). Use el botón "Abrir en 17TRACK" de arriba.'

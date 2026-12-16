@@ -7,7 +7,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 const vendors = await getAllVendorsForAdmin(getDb());
 ---
 
-<BaseLayout title="Admin · Vendedores">
+<BaseLayout title="Admin · Vendedores" noindex={true}>
   <AdminNav current="vendors" />
 
   <section class="space-y-6">
@@ -36,8 +36,10 @@ const vendors = await getAllVendorsForAdmin(getDb());
             name="name"
             type="text"
             required
+            aria-describedby="nv-name-error"
             class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
           />
+          <p id="nv-name-error" hidden class="mt-1 mb-0 text-xs text-[var(--danger)]"></p>
         </div>
 
         <div>
@@ -51,8 +53,10 @@ const vendors = await getAllVendorsForAdmin(getDb());
             required
             pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
             placeholder="ej.: nuevo-vendedor"
+            aria-describedby="nv-slug-error"
             class="w-full border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm tabular-nums text-[var(--text)]"
           />
+          <p id="nv-slug-error" hidden class="mt-1 mb-0 text-xs text-[var(--danger)]"></p>
         </div>
 
         <div>
@@ -124,7 +128,8 @@ const vendors = await getAllVendorsForAdmin(getDb());
         <div class="md:col-span-2">
           <button
             type="submit"
-            class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)]"
+            id="nv-submit-btn"
+            class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Crear vendedor
           </button>
@@ -266,13 +271,42 @@ const vendors = await getAllVendorsForAdmin(getDb());
     const form = document.getElementById('new-vendor-form') as HTMLFormElement | null;
     const nameInput = document.getElementById('nv-name') as HTMLInputElement | null;
     const slugInput = document.getElementById('nv-slug') as HTMLInputElement | null;
+    const nameErrorEl = document.getElementById('nv-name-error');
+    const slugErrorEl = document.getElementById('nv-slug-error');
+    const submitBtn = document.getElementById('nv-submit-btn') as HTMLButtonElement | null;
     const grid = document.getElementById('admin-vendor-grid') as HTMLElement | null;
+
+    const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+    function setFieldError(
+      input: HTMLInputElement | null,
+      errorEl: HTMLElement | null,
+      message: string | null
+    ) {
+      if (!input || !errorEl) return;
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        input.removeAttribute('aria-invalid');
+        errorEl.textContent = '';
+        errorEl.hidden = true;
+      }
+    }
 
     let slugManuallyEdited = false;
     slugInput?.addEventListener('input', () => {
       slugManuallyEdited = true;
+      const val = slugInput.value.trim();
+      if (!val || SLUG_REGEX.test(val)) {
+        setFieldError(slugInput, slugErrorEl, null);
+      }
     });
     nameInput?.addEventListener('input', () => {
+      if (nameInput.value.trim().length > 0) {
+        setFieldError(nameInput, nameErrorEl, null);
+      }
       if (slugManuallyEdited || !slugInput) return;
       slugInput.value = nameInput.value
         .toLowerCase()
@@ -280,14 +314,49 @@ const vendors = await getAllVendorsForAdmin(getDb());
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
+      if (!slugInput.value || SLUG_REGEX.test(slugInput.value)) {
+        setFieldError(slugInput, slugErrorEl, null);
+      }
     });
 
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const fd = new FormData(form);
+      const nameVal = String(fd.get('name') ?? '').trim();
+      const slugVal = String(fd.get('slug') ?? '').trim();
+
+      let hasError = false;
+      if (!nameVal) {
+        setFieldError(nameInput, nameErrorEl, 'Ingresá el nombre del vendedor.');
+        hasError = true;
+      } else {
+        setFieldError(nameInput, nameErrorEl, null);
+      }
+
+      if (!SLUG_REGEX.test(slugVal)) {
+        setFieldError(
+          slugInput,
+          slugErrorEl,
+          'El slug debe usar solo minúsculas, números y guiones (ej.: nuevo-vendedor).'
+        );
+        hasError = true;
+      } else {
+        setFieldError(slugInput, slugErrorEl, null);
+      }
+
+      if (hasError) {
+        (nameVal ? slugInput : nameInput)?.focus();
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creando...';
+      }
+
       const res = await adminRequest<{ id: number }>('/api/admin/vendors', 'POST', {
-        name: String(fd.get('name') ?? ''),
-        slug: String(fd.get('slug') ?? ''),
+        name: nameVal,
+        slug: slugVal,
         specialShippingBadge: String(fd.get('specialShippingBadge') ?? ''),
         specialShippingDetails: String(fd.get('specialShippingDetails') ?? ''),
         notes: String(fd.get('notes') ?? ''),
@@ -298,6 +367,10 @@ const vendors = await getAllVendorsForAdmin(getDb());
       });
 
       if (!res.ok) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Crear vendedor';
+        }
         setAdminFeedback(feedbackEl, res.error, true);
         return;
       }

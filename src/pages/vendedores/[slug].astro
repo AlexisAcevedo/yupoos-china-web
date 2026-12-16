@@ -1,7 +1,7 @@
 ---
 import EricSpecialOrdersDialog from '@/components/EricSpecialOrdersDialog.astro';
 import { getDb } from '@/db/client';
-import { getVendorBySlug } from '@/db/queries';
+import { getPublicDirectoryData } from '@/db/queries';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { applyPublicPageCacheHeaders } from '@/lib/cache/public-cache';
 import {
@@ -12,7 +12,9 @@ import {
 } from '@/lib/dolar/currency';
 
 const slug = Astro.params.slug ?? '';
-const vendor = await getVendorBySlug(getDb(), slug);
+const { vendors: allVendors } = await getPublicDirectoryData(getDb());
+const vendor = allVendors.find((v) => v.slug === slug) ?? null;
+const suggestedVendors = !vendor ? allVendors.slice(0, 6) : [];
 
 if (!vendor) {
   Astro.response.status = 404;
@@ -90,6 +92,7 @@ const vendorJsonLd = vendor
   title={vendor ? `${vendor.name} · Precios y Catálogos · Yupoos China` : 'Vendedor no encontrado · Yupoos China'}
   description={vendorDescription}
   ogType={vendor ? 'article' : 'website'}
+  noindex={!vendor}
   jsonLd={vendorJsonLd}
 >
   <div class="mb-4">
@@ -102,13 +105,54 @@ const vendorJsonLd = vendor
   </div>
 
   {!vendor ? (
-    <section class="border border-[var(--border-strong)] bg-[var(--surface)] p-8">
-      <h1 class="font-display m-0 text-3xl font-extrabold uppercase text-[var(--text)]">
-        Vendedor no encontrado
-      </h1>
-      <p class="mt-2 mb-0 text-sm text-[var(--text-muted)]">
-        El vendedor solicitado no existe o no se encuentra activo en el directorio.
-      </p>
+    <section class="space-y-5 border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
+      <div>
+        <h1 class="font-display m-0 text-3xl font-extrabold uppercase text-[var(--text)]">
+          Vendedor no encontrado
+        </h1>
+        <p class="mt-2 mb-0 text-sm text-[var(--text-muted)]">
+          El vendedor solicitado no existe o no se encuentra activo en el directorio.
+        </p>
+      </div>
+
+      <form method="get" action="/" class="flex flex-col gap-2 sm:flex-row">
+        <label for="not-found-search" class="sr-only">
+          Buscar vendedor o producto
+        </label>
+        <input
+          id="not-found-search"
+          name="q"
+          type="search"
+          placeholder="Buscar vendedor o producto en el directorio..."
+          class="flex-1 border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
+        />
+        <button
+          type="submit"
+          class="cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] hover:opacity-90"
+        >
+          Buscar
+        </button>
+      </form>
+
+      {suggestedVendors.length > 0 && (
+        <div class="border-t border-[var(--border)] pt-4">
+          <h2 class="mt-0 mb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Vendedores activos sugeridos
+          </h2>
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            {suggestedVendors.map((item) => (
+              <li>
+                <a
+                  href={`/vendedores/${item.slug}`}
+                  class="inline-block border border-[var(--border)] bg-[var(--surface-alt)] px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  {item.name} →
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   ) : (
     <div class="space-y-6">
@@ -335,6 +379,13 @@ const vendorJsonLd = vendor
             </div>
           </div>
 
+          <p
+            id="detail-currency-error"
+            hidden
+            role="status"
+            class="m-0 border-l-4 border-[var(--warning)] bg-[var(--surface-alt)] px-3 py-2 text-xs text-[var(--warning)]"
+          ></p>
+
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
             <div
               tabindex="0"
@@ -511,6 +562,7 @@ const vendorJsonLd = vendor
       document.querySelectorAll<HTMLElement>('[data-detail-price]')
     );
     const currencyLabelEl = document.getElementById('detail-currency-label');
+    const currencyErrorEl = document.getElementById('detail-currency-error');
 
     const ACTIVE_DETAIL_BTN =
       'cursor-pointer border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-contrast)] transition-colors';
@@ -546,7 +598,7 @@ const vendorJsonLd = vendor
       return ratesFetchPromise;
     }
 
-    function renderDetailButtons(mode: CurrencyMode) {
+    function renderDetailButtons(mode: CurrencyMode, rateUnavailable = false) {
       for (const btn of currencyButtons) {
         const active = btn.dataset.detailCurrencyMode === mode;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -554,10 +606,24 @@ const vendorJsonLd = vendor
       }
       if (currencyLabelEl) {
         const baseCurrency = currencyLabelEl.dataset.baseCurrency ?? 'USD';
-        currencyLabelEl.textContent =
-          mode === 'usd' || baseCurrency !== 'USD'
-            ? `Moneda: ${baseCurrency}`
-            : 'Moneda: ARS (estimado)';
+        if (mode !== 'usd' && baseCurrency === 'USD' && rateUnavailable) {
+          currencyLabelEl.textContent = `Moneda: ${baseCurrency} (cotización no disponible)`;
+        } else {
+          currencyLabelEl.textContent =
+            mode === 'usd' || baseCurrency !== 'USD'
+              ? `Moneda: ${baseCurrency}`
+              : 'Moneda: ARS (estimado)';
+        }
+      }
+      if (currencyErrorEl) {
+        if (mode !== 'usd' && rateUnavailable) {
+          currencyErrorEl.textContent =
+            'Cotización no disponible en este momento; se muestran precios en USD.';
+          currencyErrorEl.hidden = false;
+        } else {
+          currencyErrorEl.hidden = true;
+          currencyErrorEl.textContent = '';
+        }
       }
     }
 
@@ -570,12 +636,15 @@ const vendorJsonLd = vendor
         }
       }
 
-      renderDetailButtons(mode);
+      renderDetailButtons(mode, false);
 
       let sellRate: number | null = null;
       if (mode !== 'usd') {
         const rates = await ensureDollarRates();
         sellRate = rates?.[mode] ?? null;
+        if (sellRate === null) {
+          renderDetailButtons(mode, true);
+        }
       }
 
       for (const cell of priceCells) {

@@ -42,6 +42,8 @@ yarn-debug.log*
 
 # Local Agent / OS / IDE Files
 .engram/
+reference/
+odd/
 .DS_Store
 Thumbs.db
 Desktop.ini

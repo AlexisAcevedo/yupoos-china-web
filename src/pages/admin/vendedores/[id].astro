@@ -14,7 +14,7 @@ if (!vendor) {
 }
 ---
 
-<BaseLayout title={vendor ? `Admin · ${vendor.name}` : 'Vendedor no encontrado'}>
+<BaseLayout title={vendor ? `Admin · ${vendor.name}` : 'Vendedor no encontrado'} noindex={true}>
   <AdminNav current="vendors" />
 
   <div class="mb-4">

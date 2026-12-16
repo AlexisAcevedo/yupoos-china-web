@@ -7,7 +7,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 const faqs = await getAllFaqsForAdmin(getDb());
 ---
 
-<BaseLayout title="Admin · Dudas y FAQ">
+<BaseLayout title="Admin · Dudas y FAQ" noindex={true}>
   <AdminNav current="faqs" />
 
   <section class="space-y-6">
