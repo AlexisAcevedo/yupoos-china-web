@@ -304,6 +304,7 @@ describe('buildSeedDataset', () => {
     expect(
       bondLinks.some((l) => l.url === 'https://munichmy.x.yupoo.com/albums?tab=gallery')
     ).toBe(true);
+    expect(dataset.vendorLinks.some((l) => l.url.includes('zhidian-inc.cn'))).toBe(false);
   });
 
   it('captures Eric special courier shipping details and 3 password-protected catalogs', () => {
@@ -421,6 +422,7 @@ describe('buildSeedDataset', () => {
       const localDataset = buildSeedDataset(rawVendors, rawFaq);
       expect(localDataset.vendors).toHaveLength(13);
       expect(localDataset.faqs).toHaveLength(15);
+      expect(localDataset.vendorLinks.some((l) => l.url.includes('zhidian-inc.cn'))).toBe(false);
     }
   );
 });

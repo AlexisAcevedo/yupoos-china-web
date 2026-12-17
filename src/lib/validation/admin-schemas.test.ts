@@ -58,6 +58,17 @@ describe('vendorLinkInputSchema', () => {
       expect(bad.success).toBe(false);
     }
   });
+
+  it('normalizes legacy .x.zhidian-inc.cn catalog URLs to .x.yupoo.com', () => {
+    const parsed = vendorLinkInputSchema.parse({
+      vendorId: 1,
+      kind: 'catalog',
+      label: 'Catálogo',
+      url: 'https://maiyuyan.x.zhidian-inc.cn/',
+      sortOrder: 1,
+    });
+    expect(parsed.url).toBe('https://maiyuyan.x.yupoo.com/');
+  });
 });
 
 describe('catalogProductInputSchema', () => {

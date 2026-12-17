@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parsePriceString } from '@/db/seed-transform';
-import { sanitizeExternalUrl } from '@/lib/security/url';
+import { normalizeCatalogUrl } from '@/lib/security/url';
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -59,7 +59,7 @@ export const vendorLinkInputSchema = z.object({
     .trim()
     .max(500)
     .transform((val, ctx) => {
-      const safe = sanitizeExternalUrl(val);
+      const safe = normalizeCatalogUrl(val);
       if (!safe) {
         ctx.addIssue({
           code: 'custom',
