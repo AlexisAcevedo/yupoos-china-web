@@ -512,12 +512,12 @@ describe('buildSeedDataset', () => {
   });
 
   it.runIf(hasLocalReferenceFiles)(
-    'also transforms local reference JSON files into 14 vendors (including GUI) and 15 FAQs when present',
+    'also transforms local reference JSON files into 15 vendors (including GUI and GT) and 15 FAQs when present',
     () => {
       const rawVendors = JSON.parse(readFileSync(rawVendorsPath, 'utf8'));
       const rawFaq = JSON.parse(readFileSync(rawFaqPath, 'utf8'));
       const localDataset = buildSeedDataset(rawVendors, rawFaq);
-      expect(localDataset.vendors).toHaveLength(14);
+      expect(localDataset.vendors).toHaveLength(15);
       expect(localDataset.faqs).toHaveLength(15);
       expect(localDataset.vendorLinks.some((l) => l.url.includes('zhidian-inc.cn'))).toBe(false);
 
@@ -564,6 +564,58 @@ describe('buildSeedDataset', () => {
       expect(findGuiPrice('retro')?.displayPrice).toBe('18$');
       expect(findGuiPrice('f1', 'F1 manga corta')?.displayPrice).toBe('18$');
       expect(findGuiPrice('jacket', 'Campera F1')?.displayPrice).toBe('38$');
+
+      const gt = localDataset.vendors.find((v) => v.slug === 'gt');
+      expect(gt).toBeDefined();
+      expect(gt).toMatchObject({
+        slug: 'gt',
+        name: 'GT',
+        hasFreeShipping: true,
+        shipsToArgentina: true,
+        notes: 'Medios de pago: PayPal y Western Union.',
+      });
+
+      const gtLinks = localDataset.vendorLinks.filter((l) => l.vendorId === gt!.id);
+      expect(gtLinks).toHaveLength(1);
+      expect(gtLinks[0]).toMatchObject({
+        kind: 'whatsapp',
+        label: 'WhatsApp',
+        url: 'https://wa.me/8618820685227',
+      });
+
+      const gtLists = localDataset.vendorPriceLists.filter((pl) => pl.vendorId === gt!.id);
+      expect(gtLists).toHaveLength(1);
+      expect(gtLists[0]).toMatchObject({
+        regionCode: 'global',
+        title: 'Precios',
+        currency: 'USD',
+        isPrimary: true,
+        shippingSummary: guiLists[0]!.shippingSummary,
+      });
+
+      const gtPrices = localDataset.vendorPrices
+        .filter((p) => p.priceListId === gtLists[0]!.id)
+        .map(({ catalogItemId, customLabel, valueType, amountMin, amountMax, displayPrice, sortOrder }) => ({
+          catalogItemId,
+          customLabel,
+          valueType,
+          amountMin,
+          amountMax,
+          displayPrice,
+          sortOrder,
+        }));
+      const normalizedGuiPrices = guiPrices.map(
+        ({ catalogItemId, customLabel, valueType, amountMin, amountMax, displayPrice, sortOrder }) => ({
+          catalogItemId,
+          customLabel,
+          valueType,
+          amountMin,
+          amountMax,
+          displayPrice,
+          sortOrder,
+        })
+      );
+      expect(gtPrices).toEqual(normalizedGuiPrices);
     }
   );
 });
