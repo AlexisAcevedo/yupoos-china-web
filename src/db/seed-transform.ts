@@ -530,6 +530,12 @@ export function mapRawItemToCatalog(rawItem: string): {
       if (key.startsWith('kit entrenamiento ')) {
         return { catalogSlug: 'training_kit', customLabel: rawItem.trim() };
       }
+      if (key.startsWith('buzo entrenamiento ')) {
+        return { catalogSlug: 'training_kit', customLabel: rawItem.trim() };
+      }
+      if (key.startsWith('campera entrenamiento ')) {
+        return { catalogSlug: 'jacket', customLabel: rawItem.trim() };
+      }
       if (key.startsWith('rompevientos ')) {
         return { catalogSlug: 'windbreaker', customLabel: rawItem.trim() };
       }

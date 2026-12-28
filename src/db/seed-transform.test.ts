@@ -167,6 +167,26 @@ describe('CANONICAL_CATALOG and mapRawItemToCatalog', () => {
       catalogSlug: 'training_kit',
       customLabel: 'Kit Entrenamiento manga larga',
     });
+    expect(mapRawItemToCatalog('Rompevientos con capucha')).toEqual({
+      catalogSlug: 'windbreaker',
+      customLabel: 'Rompevientos con capucha',
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento musculosa')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Kit Entrenamiento musculosa',
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento cierre completo')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Kit Entrenamiento cierre completo',
+    });
+    expect(mapRawItemToCatalog('Buzo entrenamiento medio cierre (solo top)')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Buzo entrenamiento medio cierre (solo top)',
+    });
+    expect(mapRawItemToCatalog('Campera entrenamiento cierre completo (solo top)')).toEqual({
+      catalogSlug: 'jacket',
+      customLabel: 'Campera entrenamiento cierre completo (solo top)',
+    });
 
     // Preserve existing mappings
     expect(mapRawItemToCatalog('Fan')).toEqual({ catalogSlug: 'fan', customLabel: null });
@@ -531,8 +551,19 @@ describe('buildSeedDataset', () => {
       const guiPrices = localDataset.vendorPrices.filter(
         (p) => p.priceListId === guiLists[0]!.id
       );
-      expect(guiPrices).toHaveLength(21);
+      expect(guiPrices).toHaveLength(26);
       expect(guiPrices.every((p) => p.catalogItemId !== null)).toBe(true);
+
+      const catalogIdBySlug = new Map(localDataset.productCatalog.map((c) => [c.slug, c.id]));
+      const findGuiPrice = (slug: string, customLabel: string | null = null) =>
+        guiPrices.find(
+          (p) => p.catalogItemId === catalogIdBySlug.get(slug) && p.customLabel === customLabel
+        );
+      expect(findGuiPrice('fan')?.displayPrice).toBe('12$');
+      expect(findGuiPrice('player')?.displayPrice).toBe('14$');
+      expect(findGuiPrice('retro')?.displayPrice).toBe('18$');
+      expect(findGuiPrice('f1', 'F1 manga corta')?.displayPrice).toBe('18$');
+      expect(findGuiPrice('jacket', 'Campera F1')?.displayPrice).toBe('38$');
     }
   );
 });
