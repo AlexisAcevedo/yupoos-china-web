@@ -349,6 +349,14 @@ export const CANONICAL_CATALOG: CatalogSeedRow[] = [
     aliases: ['talle', '2xl', '3xl', '4xl', '5xl', '6xl', 'talle grande'],
     sortOrder: 23,
   },
+  {
+    id: 24,
+    slug: 'f1',
+    name: 'Fórmula 1 (F1)',
+    category: 'other_sports',
+    aliases: ['f1', 'formula 1', 'fórmula 1', 'motorsport'],
+    sortOrder: 24,
+  },
 ];
 
 const EXCLUDED_VENDOR_SLUGS = new Set(['ming']);
@@ -475,6 +483,9 @@ export function mapRawItemToCatalog(rawItem: string): {
       return { catalogSlug: 'training_kit', customLabel: null };
     case 'jackets':
       return { catalogSlug: 'jacket', customLabel: null };
+    case 'campera f1':
+    case 'f1 jacket':
+      return { catalogSlug: 'jacket', customLabel: rawItem.trim() };
     case 'jacket + pants':
     case 'jacketsuit':
     case 'jaqueta + calca':
@@ -483,6 +494,8 @@ export function mapRawItemToCatalog(rawItem: string): {
     case 'pantalones':
     case 'calca':
       return { catalogSlug: 'pants', customLabel: rawItem.trim() === 'Pants' ? null : rawItem.trim() };
+    case 'pantalon entrenamiento':
+      return { catalogSlug: 'pants', customLabel: rawItem.trim() };
     case 'rompevientos':
       return { catalogSlug: 'windbreaker', customLabel: null };
     case 'medias':
@@ -496,6 +509,11 @@ export function mapRawItemToCatalog(rawItem: string): {
     case 'nba / f1 / nfl':
     case 'nba / mlb / nfl / f1':
       return { catalogSlug: 'nba', customLabel: rawItem.trim() };
+    case 'f1':
+      return { catalogSlug: 'f1', customLabel: null };
+    case 'f1 manga corta':
+    case 'f1 short sleeve':
+      return { catalogSlug: 'f1', customLabel: rawItem.trim() };
     case 'nfl':
       return { catalogSlug: 'nfl', customLabel: null };
     case 'personalizada':
@@ -508,6 +526,12 @@ export function mapRawItemToCatalog(rawItem: string): {
     default:
       if (key.startsWith('talle ')) {
         return { catalogSlug: 'plus_size', customLabel: rawItem.trim() };
+      }
+      if (key.startsWith('kit entrenamiento ')) {
+        return { catalogSlug: 'training_kit', customLabel: rawItem.trim() };
+      }
+      if (key.startsWith('rompevientos ')) {
+        return { catalogSlug: 'windbreaker', customLabel: rawItem.trim() };
       }
       return { catalogSlug: null, customLabel: rawItem.trim() };
   }

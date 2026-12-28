@@ -3,8 +3,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildSeedDataset,
+  CANONICAL_CATALOG,
   extractLabelAndPassword,
   generateSeedSql,
+  mapRawItemToCatalog,
   parsePriceString,
 } from './seed-transform';
 
@@ -104,6 +106,81 @@ describe('extractLabelAndPassword', () => {
     expect(extractLabelAndPassword('Player 1')).toEqual({
       label: 'Player 1',
       accessPassword: null,
+    });
+  });
+});
+
+describe('CANONICAL_CATALOG and mapRawItemToCatalog', () => {
+  it('appends f1 as catalog id 24 in other_sports without renumbering ids 1-23', () => {
+    expect(CANONICAL_CATALOG).toHaveLength(24);
+    expect(CANONICAL_CATALOG.slice(0, 23).map((item) => item.id)).toEqual(
+      Array.from({ length: 23 }, (_, idx) => idx + 1)
+    );
+    expect(CANONICAL_CATALOG[23]).toMatchObject({
+      id: 24,
+      slug: 'f1',
+      name: 'Fórmula 1 (F1)',
+      category: 'other_sports',
+      sortOrder: 24,
+    });
+  });
+
+  it('maps F1 and GUI subvariants while preserving existing canonical mappings', () => {
+    expect(mapRawItemToCatalog('F1')).toEqual({ catalogSlug: 'f1', customLabel: null });
+    expect(mapRawItemToCatalog('F1 manga corta')).toEqual({
+      catalogSlug: 'f1',
+      customLabel: 'F1 manga corta',
+    });
+    expect(mapRawItemToCatalog('F1 short sleeve')).toEqual({
+      catalogSlug: 'f1',
+      customLabel: 'F1 short sleeve',
+    });
+    expect(mapRawItemToCatalog('Campera F1')).toEqual({
+      catalogSlug: 'jacket',
+      customLabel: 'Campera F1',
+    });
+    expect(mapRawItemToCatalog('F1 Jacket')).toEqual({
+      catalogSlug: 'jacket',
+      customLabel: 'F1 Jacket',
+    });
+    expect(mapRawItemToCatalog('Retro manga larga')).toEqual({
+      catalogSlug: 'long_sleeve',
+      customLabel: 'Retro manga larga',
+    });
+    expect(mapRawItemToCatalog('Rompevientos frente y espalda')).toEqual({
+      catalogSlug: 'windbreaker',
+      customLabel: 'Rompevientos frente y espalda',
+    });
+    expect(mapRawItemToCatalog('Pantalón entrenamiento')).toEqual({
+      catalogSlug: 'pants',
+      customLabel: 'Pantalón entrenamiento',
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento manga corta')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Kit Entrenamiento manga corta',
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento medio cierre')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Kit Entrenamiento medio cierre',
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento manga larga')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: 'Kit Entrenamiento manga larga',
+    });
+
+    // Preserve existing mappings
+    expect(mapRawItemToCatalog('Fan')).toEqual({ catalogSlug: 'fan', customLabel: null });
+    expect(mapRawItemToCatalog('Rompevientos')).toEqual({
+      catalogSlug: 'windbreaker',
+      customLabel: null,
+    });
+    expect(mapRawItemToCatalog('Kit Entrenamiento')).toEqual({
+      catalogSlug: 'training_kit',
+      customLabel: null,
+    });
+    expect(mapRawItemToCatalog('NBA / F1 / NFL')).toEqual({
+      catalogSlug: 'nba',
+      customLabel: 'NBA / F1 / NFL',
     });
   });
 });
@@ -415,14 +492,47 @@ describe('buildSeedDataset', () => {
   });
 
   it.runIf(hasLocalReferenceFiles)(
-    'also transforms local reference JSON files into 13 vendors and 15 FAQs when present',
+    'also transforms local reference JSON files into 14 vendors (including GUI) and 15 FAQs when present',
     () => {
       const rawVendors = JSON.parse(readFileSync(rawVendorsPath, 'utf8'));
       const rawFaq = JSON.parse(readFileSync(rawFaqPath, 'utf8'));
       const localDataset = buildSeedDataset(rawVendors, rawFaq);
-      expect(localDataset.vendors).toHaveLength(13);
+      expect(localDataset.vendors).toHaveLength(14);
       expect(localDataset.faqs).toHaveLength(15);
       expect(localDataset.vendorLinks.some((l) => l.url.includes('zhidian-inc.cn'))).toBe(false);
+
+      const gui = localDataset.vendors.find((v) => v.slug === 'gui');
+      expect(gui).toBeDefined();
+      expect(gui).toMatchObject({
+        slug: 'gui',
+        name: 'GUI',
+        hasFreeShipping: true,
+        shipsToArgentina: true,
+        notes: 'Medios de pago: PayPal y Western Union.',
+      });
+
+      const guiLinks = localDataset.vendorLinks.filter((l) => l.vendorId === gui!.id);
+      expect(guiLinks).toHaveLength(1);
+      expect(guiLinks[0]).toMatchObject({
+        kind: 'whatsapp',
+        label: 'WhatsApp',
+        url: 'https://wa.me/message/KNUZRWRXZ6A4A1',
+      });
+
+      const guiLists = localDataset.vendorPriceLists.filter((pl) => pl.vendorId === gui!.id);
+      expect(guiLists).toHaveLength(1);
+      expect(guiLists[0]).toMatchObject({
+        regionCode: 'global',
+        title: 'Precios',
+        currency: 'USD',
+        isPrimary: true,
+      });
+
+      const guiPrices = localDataset.vendorPrices.filter(
+        (p) => p.priceListId === guiLists[0]!.id
+      );
+      expect(guiPrices).toHaveLength(21);
+      expect(guiPrices.every((p) => p.catalogItemId !== null)).toBe(true);
     }
   );
 });
